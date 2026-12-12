@@ -23,6 +23,7 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
 
 .image-dates{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.image-dates[hidden]{display:none}.image-dates-title{font-size:12px;font-weight:600;color:var(--muted)}.date-chip{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);padding:4px 10px;font-size:13px;cursor:pointer}.date-chip:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
 .route-filter{min-width:190px;max-width:280px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 10px;font:inherit}
+.tabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line)}.tab{border:0;border-bottom:2px solid transparent;background:transparent;padding:9px 14px;font-weight:700;color:var(--muted);cursor:pointer;margin-bottom:-1px}.tab.active{color:var(--accent);border-bottom-color:var(--accent)}.load-note{margin:0 0 10px}.load-table{table-layout:fixed;min-width:1400px}.load-table th:nth-child(1){width:70px}.load-table th:nth-child(2){width:80px}.load-table th:nth-child(3){width:62px}.load-table th:nth-child(4){width:auto}.load-table th:nth-child(n+5):nth-child(-n+12){width:92px}.load-table th:nth-child(13),.load-table th:nth-child(14),.load-table th:nth-child(15){width:80px}.load-table th:nth-child(16){width:120px}.load-table td{vertical-align:middle}.load-table td.route-cell{white-space:normal;min-width:0}td.cap-cell{padding:5px 4px}.cap-line{display:flex;align-items:center;justify-content:center;gap:2px;margin-bottom:3px}.cap-line span{color:var(--muted)}.cap-line.dim .cap-input{color:var(--muted);font-weight:400}.cap-input{border:0;border-bottom:1px solid var(--line);background:transparent;text-align:center;font:inherit;font-weight:600;color:var(--ink);padding:2px 0;width:28px}.cap-input[data-f="p"]{width:36px}.cap-input:focus{outline:2px solid var(--accent);outline-offset:1px}.cap-foot{display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:var(--muted);min-height:20px}.cap-add{border:1px solid var(--line);background:transparent;color:var(--accent);border-radius:6px;width:20px;height:20px;line-height:1;cursor:pointer;padding:0;font-weight:700}.cap-cell.warn .cap-free{color:var(--danger);font-weight:700;cursor:help}td.pct-cell{font-weight:700;background-image:linear-gradient(90deg,var(--accent-soft) var(--p,0%),transparent var(--p,0%))}td.pct-cell.warn{color:var(--danger);cursor:help}
 </style>
 </head>
 <body>
@@ -31,6 +32,8 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
   <main class="content">
     <h1>Наличие мест</h1>
     <p class="intro">Данные с сайта <a class="source" href="https://booking.uz.gov.ua" target="_blank" rel="noopener">booking.uz.gov.ua ↗</a>: вставьте список поездов или редактируйте ячейки прямо в таблице.</p>
+    <div class="tabs" role="tablist" aria-label="Разделы"><button class="tab active" type="button" role="tab" aria-selected="true" data-tab="tabSeats">Наличие мест</button><button class="tab" type="button" role="tab" aria-selected="false" data-tab="tabLoad">Населённость</button></div>
+    <div id="tabSeats">
     <section class="panel" aria-labelledby="pasteTitle">
       <h2 id="pasteTitle">Вставить список с booking.uz.gov.ua</h2>
       <textarea class="paste-input" id="bookingText" aria-label="Текст результатов поиска с booking.uz.gov.ua" placeholder="Вставьте сюда скопированный список поездов с датами, временем и местами"></textarea>
@@ -70,6 +73,13 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
       <div class="table-wrap"><table><thead><tr><th>Дата</th><th>Номер</th><th>Отпр.</th><th>Приб.</th><th>Л</th><th>К</th><th>ЖК</th><th>ДК</th><th>П</th><th>С1</th><th>С2</th><th>С3</th><th>Обновлено</th><th>Маршрут</th></tr></thead><tbody id="toDnRows"></tbody></table><div class="empty" id="toDnEmpty" hidden>Поездов в Днепр пока нет.</div></div>
       <button class="btn small ghost add-row" type="button" data-add="toDn">+ Добавить строку</button> <button class="btn small add-row" type="button" data-image="toDn">Картинка</button>
       <p class="privacy">Данные сохраняются в этом браузере. Сохраняйте резервную копию через экспорт CSV.</p>
+    </section>
+    </div>
+    <section class="panel" id="tabLoad" hidden aria-labelledby="loadTitle">
+      <h2 id="loadTitle">Населённость поездов</h2>
+      <p class="paste-note load-note">Вместимость вносится по типам вагонов в формате «вагонов × мест в вагоне». Если в одном типе вагоны разной вместимости (например, купе по 36 и по 40 мест), нажмите «+» и добавьте ещё строку. Свободные места берутся из вкладки «Наличие мест». Для того же номера поезда значения из других дат подставляются серым и участвуют в расчёте; как только вы начнёте их править, они становятся собственными.</p>
+      <div class="toolbar"><input class="search" id="loadSearch" type="search" placeholder="Поиск по номеру или маршруту" aria-label="Поиск по номеру или маршруту"><select class="route-filter" id="loadRoute" aria-label="Фильтр по маршруту"><option value="">Все маршруты</option></select><span class="summary" id="loadSummary"></span></div>
+      <div class="table-wrap"><table class="load-table"><thead><tr><th>Дата</th><th>Номер</th><th>Отпр.</th><th>Маршрут</th><th title="Люкс">Л</th><th title="Купе">К</th><th title="Женское купе">ЖК</th><th title="Детское купе">ДК</th><th title="Плацкарт">П</th><th title="1 класс">С1</th><th title="2 класс">С2</th><th title="3 класс">С3</th><th>Всего мест</th><th>Свободно</th><th>Занято</th><th>Населённость</th></tr></thead><tbody id="loadRows"></tbody></table><div class="empty" id="loadEmpty" hidden>Поездов пока нет.</div></div>
     </section>
   </main>
 </div>
@@ -203,6 +213,63 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
   $('downloadImage').addEventListener('click',function(){imageBlob(function(blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='uz-mesta-'+imageTable.id+'.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);});});
   $('copyImage').addEventListener('click',function(){var failed=function(){toast('Не удалось скопировать, скачайте PNG');};try{var item=new ClipboardItem({'image/png':new Promise(function(resolve){imageBlob(resolve);})});navigator.clipboard.write([item]).then(function(){toast('Картинка скопирована');},failed);}catch(e){failed();}});
   load();var total=entries.length;entries=removeDuplicates(entries);if(entries.length<total){save();toast('Удалено дублей: '+(total-entries.length));}updateRouteFilter();render();
+  var CAP_KEY='uzTrainCapacityV2',cap={};
+  var capTypes=[['l','Л','Люкс'],['k','К','Купе'],['jk','ЖК','Женское купе'],['dk','ДК','Детское купе'],['p','П','Плацкарт'],['s1','С1','1 класс'],['s2','С2','2 класс'],['s3','С3','3 класс']];
+  function loadCap(){try{cap=JSON.parse(localStorage.getItem(CAP_KEY)||'{}')||{};}catch(e){cap={};}}
+  function saveCap(){try{localStorage.setItem(CAP_KEY,JSON.stringify(cap));}catch(e){toast('Не удалось сохранить вместимость');}}
+  function capKey(x){return [x.date,trainKey(x),String(x.route||'').trim().toLocaleUpperCase('ru')].join('|');}
+  function sortedEntries(){return entries.map(function(x,i){return {x:x,i:i};}).sort(compareRows);}
+  function inheritMap(){var inh={};sortedEntries().forEach(function(o){var c=cap[capKey(o.x)]||{},tk=trainKey(o.x),m=inh[tk]||(inh[tk]={});keys.forEach(function(t){if(c[t]&&c[t].length&&!m[t])m[t]=c[t];});});return inh;}
+  function capSum(lines){return (lines||[]).reduce(function(n,l){var w=Number(l.w)||0,p=Number(l.p)||0;return n+(w>0&&p>0?w*p:0);},0);}
+  function capLine(l,dim){return '<div class="cap-line'+(dim?' dim':'')+'"><input class="cap-input" inputmode="numeric" maxlength="2" data-f="w" value="'+esc(l.w)+'" aria-label="Вагонов"><span>×</span><input class="cap-input" inputmode="numeric" maxlength="3" data-f="p" value="'+esc(l.p)+'" aria-label="Мест в вагоне"></div>';}
+  function capLinesHtml(lines,dim){return (lines&&lines.length?lines:[{w:'',p:''}]).map(function(l){return capLine(l,dim);}).join('');}
+  function readCell(td){return Array.prototype.map.call(td.querySelectorAll('.cap-line'),function(l){return {w:l.querySelector('[data-f="w"]').value.trim(),p:l.querySelector('[data-f="p"]').value.trim()};}).filter(function(l){return l.w!==''||l.p!=='';});}
+  function loadRouteOptions(){var sel=$('loadRoute'),cur=sel.value,routes=[];entries.forEach(function(x){var r=String(x.route||'').trim();if(r&&routes.indexOf(r)<0)routes.push(r);});routes.sort(function(a,b){return a.localeCompare(b,'ru');});sel.innerHTML='<option value="">Все маршруты</option>'+routes.map(function(r){return '<option value="'+esc(r)+'">'+esc(r)+'</option>';}).join('');if(routes.indexOf(cur)>=0)sel.value=cur;}
+  function renderLoad(){
+    loadRouteOptions();
+    var q=$('loadSearch').value.trim().toLocaleLowerCase('ru'),route=$('loadRoute').value,inh=inheritMap();
+    var list=sortedEntries().filter(function(o){return (o.x.number+' '+o.x.route).toLocaleLowerCase('ru').includes(q)&&(!route||String(o.x.route||'').trim()===route);});
+    var tones=trainTones(list);
+    $('loadRows').innerHTML=list.map(function(o){var x=o.x,own=cap[capKey(x)]||{},m=inh[trainKey(x)]||{};
+      return '<tr class="data-row '+(tones.get(trainKey(x))||'')+'" data-i="'+o.i+'"><td class="date-cell">'+esc(x.date)+'</td><td class="train-cell">'+esc(x.number)+'</td><td>'+esc(x.dep)+'</td><td class="route-cell">'+esc(x.route)+'</td>'
+        +keys.map(function(t){var has=!!(own[t]&&own[t].length),lines=has?own[t]:(m[t]||[]);return '<td class="cap-cell" data-t="'+t+'"'+(t==='jk'||t==='dk'?' data-col="'+t+'"':'')+(has?' data-own="1"':' data-sig="'+esc(JSON.stringify(lines))+'"')+'><div class="cap-lines">'+capLinesHtml(lines,!has)+'</div><div class="cap-foot"><button class="cap-add" type="button" title="Добавить строку (вагоны другой вместимости)" aria-label="Добавить строку">+</button><span class="cap-free"></span></div></td>';}).join('')
+        +'<td data-c="total"></td><td data-c="free"></td><td data-c="occ"></td><td class="pct-cell" data-c="pct"></td></tr>';}).join('');
+    $('loadEmpty').hidden=list.length>0;
+    updateLoad();
+  }
+  function updateLoad(){
+    var inh=inheritMap(),sumT=0,sumF=0,sumO=0,n=0;
+    Array.prototype.forEach.call($('loadRows').rows,function(tr){
+      var x=entries[Number(tr.dataset.i)];if(!x)return;
+      var own=cap[capKey(x)]||{},m=inh[trainKey(x)]||{},total=0,free=0,missing=[],info=[];
+      keys.forEach(function(t,idx){
+        var td=tr.querySelector('.cap-cell[data-t="'+t+'"]'),has=!!(own[t]&&own[t].length),lines=has?own[t]:(m[t]||[]);
+        if(has)td.dataset.own='1';else{td.removeAttribute('data-own');if(!td.contains(document.activeElement)){var sig=JSON.stringify(lines);if(td.dataset.sig!==sig){td.querySelector('.cap-lines').innerHTML=capLinesHtml(lines,true);td.dataset.sig=sig;}}}
+        var c=capSum(lines),f=Number(x[t])||0;total+=c;free+=f;info.push({td:td,c:c,f:f,name:capTypes[idx][1],full:capTypes[idx][2]});
+      });
+      info.forEach(function(i){var bad=total>0&&i.f>i.c;i.td.classList.toggle('warn',bad);var fr=i.td.querySelector('.cap-free');fr.textContent=i.f?'своб. '+i.f:'';if(bad)fr.title=i.c?'Свободных мест ('+i.f+') больше, чем вместимость типа «'+i.full+'» ('+i.c+')':'Не указана вместимость типа «'+i.full+'»';else fr.removeAttribute('title');if(total>0&&i.f>0&&!i.c)missing.push(i.name);});
+      var occ=total-free,pct=total?occ/total*100:null;
+      var cell=function(c){return tr.querySelector('[data-c="'+c+'"]');},pc=cell('pct');
+      cell('total').textContent=total||'';cell('free').textContent=total?free:'';
+      pc.classList.remove('warn');pc.removeAttribute('title');pc.style.removeProperty('--p');
+      if(!total){cell('occ').textContent='';pc.textContent='';return;}
+      if(occ<0){cell('occ').textContent='—';pc.textContent='проверьте';pc.classList.add('warn');pc.title='Свободных мест ('+free+') больше, чем всего ('+total+'): проверьте вместимость';return;}
+      cell('occ').textContent=occ;pc.textContent=(Math.round(pct*10)/10).toString().replace('.',',')+'%'+(missing.length?' ⚠':'');pc.style.setProperty('--p',Math.min(100,pct)+'%');
+      if(missing.length){pc.classList.add('warn');pc.title='Не указана вместимость: '+missing.join(', ')+'. Процент занижен.';}
+      sumT+=total;sumF+=free;sumO+=occ;n++;
+    });
+    $('loadSummary').textContent=n?'Итого ('+n+'): мест '+sumT+' · свободно '+sumF+' · занято '+sumO+' · '+(Math.round(sumO/sumT*1000)/10).toString().replace('.',',')+'%':'';
+  }
+  function commitCapCell(td){var x=entries[Number(td.closest('tr').dataset.i)];if(!x)return;var k=capKey(x),t=td.dataset.t,lines=readCell(td),c=cap[k]||(cap[k]={});if(lines.length){c[t]=lines;td.dataset.own='1';Array.prototype.forEach.call(td.querySelectorAll('.cap-line'),function(l){l.classList.remove('dim');});}else{delete c[t];td.removeAttribute('data-own');td.dataset.sig='';}if(!Object.keys(c).length)delete cap[k];saveCap();}
+  var loadBody=$('loadRows');
+  loadBody.addEventListener('input',function(e){var el=e.target;if(!el.classList.contains('cap-input'))return;var clean=el.value.replace(/\D/g,'');if(clean!==el.value)el.value=clean;commitCapCell(el.closest('.cap-cell'));updateLoad();});
+  loadBody.addEventListener('focusout',function(e){var el=e.target;if(!el.classList.contains('cap-input'))return;var line=el.closest('.cap-line'),td=el.closest('.cap-cell'),to=e.relatedTarget;if(el.value!==''&&el.value!==String(Number(el.value))){el.value=String(Number(el.value));}if(!(to&&line.contains(to))&&td.querySelectorAll('.cap-line').length>1&&Array.prototype.every.call(line.querySelectorAll('input'),function(i){return i.value==='';})){line.remove();commitCapCell(td);}updateLoad();});
+  loadBody.addEventListener('keydown',function(e){var el=e.target;if(!el.classList.contains('cap-input'))return;if(e.key==='Enter'){e.preventDefault();var td=el.closest('.cap-cell'),line=Array.prototype.indexOf.call(td.querySelectorAll('.cap-line'),el.closest('.cap-line')),tr=td.closest('tr').nextElementSibling;if(!tr){el.blur();return;}var nt=tr.querySelector('.cap-cell[data-t="'+td.dataset.t+'"]'),ls=nt.querySelectorAll('.cap-line'),target=ls[Math.min(line,ls.length-1)].querySelector('[data-f="'+el.dataset.f+'"]');target.focus();}else if(e.key==='Escape'){el.blur();}});
+  loadBody.addEventListener('focusin',function(e){if(e.target.classList.contains('cap-input'))e.target.select();});
+  loadBody.addEventListener('click',function(e){var b=e.target.closest('.cap-add');if(!b)return;var td=b.closest('.cap-cell'),box=td.querySelector('.cap-lines');box.insertAdjacentHTML('beforeend',capLine({w:'',p:''},false));box.lastElementChild.querySelector('[data-f="w"]').focus();});
+  $('loadSearch').addEventListener('input',renderLoad);$('loadRoute').addEventListener('change',renderLoad);
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(btn){btn.addEventListener('click',function(){Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){var on=t===btn;t.classList.toggle('active',on);t.setAttribute('aria-selected',on?'true':'false');$(t.dataset.tab).hidden=!on;});if(btn.dataset.tab==='tabLoad')renderLoad();});});
+  loadCap();
 })();
 </script>
 </body>
