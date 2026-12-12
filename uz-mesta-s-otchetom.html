@@ -138,7 +138,7 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
   function isDniproStation(value){return /^(?:дніпро|днепр|dnipro|дніпропетровськ|днепропетровск)(?:[-\s.]|$)/i.test(String(value||'').trim());}
   var tableDefs=[{id:'from',label:'Из Киева',city:isKyivStation,end:0,template:'Киев - ?'},{id:'to',label:'В Киев',city:isKyivStation,end:1,template:'? - Киев'},{id:'fromKh',label:'Из Харькова',city:isKharkivStation,end:0,template:'Харьков - ?'},{id:'toKh',label:'В Харьков',city:isKharkivStation,end:1,template:'? - Харьков'},{id:'fromOd',label:'Из Одессы',city:isOdesaStation,end:0,template:'Одесса - ?'},{id:'toOd',label:'В Одессу',city:isOdesaStation,end:1,template:'? - Одесса'},{id:'fromKr',label:'Из Кривого Рога',city:isKryvyiRihStation,end:0,template:'Кривой Рог - ?'},{id:'toKr',label:'В Кривой Рог',city:isKryvyiRihStation,end:1,template:'? - Кривой Рог'},{id:'fromDn',label:'Из Днепра',city:isDniproStation,end:0,template:'Днепр - ?'},{id:'toDn',label:'В Днепр',city:isDniproStation,end:1,template:'? - Днепр'}];
   function inTable(row,table){var parts=String(row.route||'').split(/\s+-\s+|→|->/);return parts.length>1&&table.city(parts[table.end?parts.length-1:0]);}
-  function trainKey(x){return String(x.number||'').trim().toLocaleUpperCase('ru').replace(/^777[КKОO]$/,'777К/О');}
+  function trainKey(x){return String(x.number||'').trim().toLocaleUpperCase('ru');}
   function trainTones(list){var tones=new Map();list.forEach(function(o){var n=trainKey(o.x);if(n&&!tones.has(n))tones.set(n,tones.size%2?'tone-b':'tone-a');});return tones;}
   function editable(k,i,label){return ' contenteditable="true" spellcheck="false" data-field="'+k+'" data-row="'+i+'" aria-label="'+label+'"';}
   var BASE_HOUR=8,baseCut=0,atCache=new Map(),baseCache=new WeakMap();
@@ -348,7 +348,9 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
   $('repCopy').addEventListener('click',function(){var failed=function(){toast('Не удалось скопировать, скачайте PNG');};try{navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(function(r){repBlob(r);})})]).then(function(){toast('Картинка скопирована');},failed);}catch(e){failed();}});
   Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(btn){btn.addEventListener('click',function(){if(btn.dataset.tab==='tabReport')repFonts(function(){repRefresh(!repInit);repInit=true;});});});
   window.__repRefresh=repRefresh;
-  loadCap();
+
+  function migrateCap(){var old=Object.keys(cap).filter(function(k){return k.indexOf('|777К/О|')>0;});if(!old.length)return;entries.forEach(function(x){var n=String(x.number||'').trim().toLocaleUpperCase('ru');if(!/^777[КKОO]$/.test(n))return;var ok=[x.date,'777К/О',String(x.route||'').trim().toLocaleUpperCase('ru')].join('|');if(cap[ok]){var nk=capKey(x);if(!cap[nk])cap[nk]=JSON.parse(JSON.stringify(cap[ok]));}});old.forEach(function(k){delete cap[k];});saveCap();}
+  loadCap();migrateCap();
 })();
 </script>
 </body>
