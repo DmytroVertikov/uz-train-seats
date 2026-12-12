@@ -270,7 +270,7 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
 
   /* ===== Отчёт-картинка ===== */
   var repInit=false;
-  var repColors={jk:'#f8d7e5',dk:'#d5ecda'};
+  var repColors={jk:'#f8d7e5',dk:'#d5ecda',cars:'#fde3a7'};
   function repRoutes(){var m={},list=[];entries.forEach(function(x){var r=String(x.route||'').trim();if(!r)return;if(!m[r]){m[r]=0;list.push(r);}m[r]++;});list.sort(function(a,b){return a.localeCompare(b,'ru');});return {list:list,count:m};}
   function repDatesOf(route){var d=[];loadAll.forEach(function(o){if(String(o.x.route||'').trim()===route&&d.indexOf(o.x.date)<0)d.push(o.x.date);});d.sort(function(a,b){return dateOrder(a)-dateOrder(b);});return d;}
   function repSelDates(){return Array.prototype.filter.call($('repDates').querySelectorAll('input[data-date]'),function(i){return i.checked;}).map(function(i){return i.dataset.date;});}
@@ -292,7 +292,7 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
   function repCanvas(rows,route){
     var types=keys.filter(function(t){return rows.some(function(o){var q=repCars(o,t);return q.n>0||q.f>0;});});
     var family='Onest,system-ui,"Segoe UI",sans-serif',pad=24,rowH=60,headH=64,dateH=46,typeW=76,
-        cols=[{k:'number',w:86,name:['Поезд']},{k:'dep',w:70,name:['Отпр.']},{k:'arr',w:70,name:['Приб.']}].concat(types.map(function(t){return {k:t,w:typeW,name:seatNames[t].split(' ')};})).concat([{k:'occ',w:130,name:['Занято','/ мест']},{k:'bar',w:240,name:['Населённость']}]);
+        cols=[{k:'number',w:86,name:['Поезд']},{k:'dep',w:70,name:['Отпр.']},{k:'arr',w:70,name:['Приб.']}].concat(types.map(function(t){return {k:t,w:typeW,name:seatNames[t].split(' ')};})).concat([{k:'cars',w:86,name:['Всего','вагонов']},{k:'occ',w:130,name:['Занято','/ мест']},{k:'bar',w:240,name:['Населённость']}]);
     function font(w,sz){return w+' '+sz+'px '+family;}
     var canvas=document.createElement('canvas'),c=canvas.getContext('2d');
     var title=route.replace(' - ',' → '),tableW=cols.reduce(function(a,x){return a+x.w;},0);
@@ -321,6 +321,7 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
         if(repColors[col.k])box(col.x,y,col.w,b.h-1,repColors[col.k]);
         if(col.k==='number')write(o.x.number,cx,my,font(700,22),'#18232b','center');
         else if(col.k==='dep'||col.k==='arr')write(o.x[col.k]||'—',cx,my,font(500,20),'#18232b','center');
+        else if(col.k==='cars'){var tot=0,au=false;keys.forEach(function(t){var q=repCars(o,t);tot+=q.n;if(q.auto)au=true;});if(tot>0){write((au?'≈ ':'')+tot,cx,my,font(700,24),'#18232b','center');if(au)anyAuto=true;}else write('—',cx,my,font(400,22),'#8b979e','center');}
         else if(col.k==='occ'){if(d.total>0&&d.occ>=0)write(d.occ+' / '+d.total,cx,my,font(600,20),'#18232b','center');else if(d.total>0)write('проверьте',cx,my,font(600,16),'#a33','center');else{write('нет схемы',cx,my,font(400,15),'#8b979e','center');anyNoCap=true;}}
         else if(col.k==='bar'){
           if(d.total>0&&d.occ>=0){var v=d.occ/d.total,bw=col.w-128,bx=col.x+12,by=my-9;rbox(bx,by,bw,18,4,'#dfe8ea');if(v>0)rbox(bx,by,Math.max(4,bw*v),18,4,'#'+[0,1,2].map(function(i){var a=[0xa9,0xcd,0xd7][i],z=[0x14,0x41,0x4e][i];return ('0'+Math.round(a+(z-a)*v).toString(16)).slice(-2);}).join(''));
