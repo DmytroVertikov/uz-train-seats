@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f4f5f3">
 <title>Свободные места на поезда УЗ</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" >
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -129,7 +129,7 @@ td[data-prev]{background-image:linear-gradient(#ffe9a8,#ffe9a8)}td[data-prev][da
   function load(){try{var raw=localStorage.getItem(KEY);entries=raw?JSON.parse(raw):defaults.map(function(x){return Object.assign({},x);});if(!Array.isArray(entries))entries=[];}catch(e){entries=defaults.map(function(x){return Object.assign({},x);});}}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(entries));return true;}catch(e){toast('Не удалось сохранить данные в браузере');return false;}}
   var toastTimer;function toast(s){var t=$('toast'),open=document.querySelector('dialog[open]');(open||document.body).appendChild(t);t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},2200);}
-  function dateOrder(value){var m=String(value||'').match(/^(\d{1,2})\.(\d{1,2})$/);return m?Number(m[2])*100+Number(m[1]):999999;}
+  var DATE_PIV=Date.now()-60*864e5,dateMemo={};function dateOrder(value){var m=String(value||'').match(/^(\d{1,2})\.(\d{1,2})$/);if(!m)return 99999999;var key=m[1]+'.'+m[2];if(dateMemo[key]!==undefined)return dateMemo[key];var cy=new Date().getFullYear(),res=99999999;for(var y=cy-1;y<=cy+1;y++){var ts=new Date(y,Number(m[2])-1,Number(m[1])).getTime();if(ts>=DATE_PIV&&ts<DATE_PIV+365*864e5){res=y*10000+Number(m[2])*100+Number(m[1]);break;}}if(res===99999999)res=cy*10000+Number(m[2])*100+Number(m[1]);dateMemo[key]=res;return res;}
   function timeOrder(value){var m=String(value||'').match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):-1;}
   function arrivalOrder(row){var arrival=timeOrder(row.arr),departure=timeOrder(row.dep);if(arrival<0)return -1;return departure>=0&&arrival<departure?arrival+1440:arrival;}
   function compareRows(a,b){var day=dateOrder(a.x.date)-dateOrder(b.x.date);if(day)return day;var departure=timeOrder(a.x.dep)-timeOrder(b.x.dep);if(departure)return departure;var number=String(a.x.number||'').toLocaleUpperCase('ru').localeCompare(String(b.x.number||'').toLocaleUpperCase('ru'),'ru',{numeric:true});return number||arrivalOrder(b.x)-arrivalOrder(a.x)||a.i-b.i;}
