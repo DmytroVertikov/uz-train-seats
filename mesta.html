@@ -48,6 +48,7 @@ body:has(.sum){max-width:none}
 .pl{width:250px}.sum td span{font-size:15px;line-height:1.7;margin-right:8px}.sum td span b{font-size:20px}
 .sum td .all b{font-size:20px}
 .sum td span{font-size:20px;font-weight:600}.sum td span b{font-weight:700}
+.days{display:flex;gap:8px;flex-wrap:wrap}
 .dirs button{flex:1 1 40%;font-size:18px;padding:12px}
 </style></head><body>
 <h1>Есть места?</h1>
@@ -56,7 +57,7 @@ body:has(.sum){max-width:none}
 </details>
 <nav class="bar dirs"><button data-dir="0" class="primary" aria-pressed="true">Киев - Львов</button><button data-dir="1" aria-pressed="false">Львов - Киев</button><button data-dir="2" aria-pressed="false">Днепр - Львов</button><button data-dir="3" aria-pressed="false">Львов - Днепр</button></nav>
 <nav class="bar"><button data-view="cards" class="primary" aria-pressed="true">Карточки</button><button data-view="table" aria-pressed="false">Таблица</button></nav>
-<div class="bar"><select id="day" aria-label="Дата"></select><span id="msg" role="status"></span></div>
+<div class="bar"><nav class="days" id="day" aria-label="Дата"></nav><span id="msg" role="status"></span></div>
 <div id="out"></div>
 <script>
 (function(){
@@ -155,8 +156,9 @@ function result(x,d){var total=0,auto=false,by={};keys.forEach(function(t){var s
  function extra(r,name){return r?meter(r,isSubst(x,r,d)?name:ends(r).join(' - ')):name?'<div class="m">'+esc(name)+'<em>—</em><div class="track"></div><small>нет данных о местах: вставьте поиск по этому маршруту</small></div>':'';}}
 function capCell(x,d,i,t,n){var s=scheme(x,d,t),lines=s.l.length?s.l:[{w:'',p:''}];
  return '<div class="cell'+(s.auto?' auto':'')+'"'+(s.auto?' title="Из '+esc(s.from)+', не подтверждено"':'')+' data-d="'+d+'" data-i="'+i+'" data-t="'+t+'">'+lines.map(function(l){return '<div class="line"><input class="cap" inputmode="numeric" value="'+esc(l.w)+'" aria-label="'+names[n]+': вагонов">×<input class="cap" inputmode="numeric" value="'+esc(l.p)+'" aria-label="'+names[n]+': мест в вагоне"></div>';}).join('')+'<button class="mini" data-plus title="Вагоны другой вместимости">+</button>'+(s.auto?' <button class="mini" data-ok title="Подтвердить">✓</button>':'')+'</div>';}
-function render(){build();var sel=$('day').value,dates=[];lists[way].forEach(function(x){if(dates.indexOf(x.date)<0)dates.push(x.date);});dates.sort(function(a,b){return dateOrder(a)-dateOrder(b);});
- $('day').innerHTML='<option value="">Все даты</option>'+dates.map(function(v){return '<option'+(v===sel?' selected':'')+'>'+esc(v)+'</option>';}).join('');sel=$('day').value;
+function render(){build();var dates=[];lists[way].forEach(function(x){if(dates.indexOf(x.date)<0)dates.push(x.date);});dates.sort(function(a,b){return dateOrder(a)-dateOrder(b);});
+ if(dates.indexOf(day)<0)day='';var sel=day;
+ $('day').innerHTML=[''].concat(dates).map(function(v){return '<button data-day="'+esc(v)+'"'+(v===sel?' class="primary"':'')+' aria-pressed="'+(v===sel)+'">'+esc(v||'Все даты')+'</button>';}).join('');
  if(view==='table'){$('out').innerHTML=table(sel);return;}
  $('out').innerHTML=dirs.map(function(title,d){if(d!==way)return '';var body=lists[d].map(function(x,i){if(sel&&x.date!==sel)return '';var f=x._far,name=isSubst(x,f,d)?farName(x,d):f?ends(f).join(' - '):farName(x,d),g=x._full,gname=fullName(x,d);
   return '<article><header><b>'+esc(x.number)+'</b><strong>'+esc(x.dep||'--:--')+' – '+esc(x.arr||'--:--')+'</strong><span>'+esc(x.date)+'</span>'+(line(x)?'<span>поезд '+esc(line(x).join(' → '))+'</span>':'')+'</header><div class="scroll">'+
@@ -165,12 +167,9 @@ function render(){build();var sel=$('day').value,dates=[];lists[way].forEach(fun
   (name?'<div class="row"><div class="lbl">'+esc(name)+'<small>'+(isSubst(x,f,d)?'по выборке '+esc(ends(f)[d?0:1]):'свободные места')+'</small></div>'+seatCells(f||{},d,i,1)+'</div>':'')+
   (gname?'<div class="row"><div class="lbl">'+esc(gname)+'<small>'+(isSubst(x,g,d)?'по выборке '+esc(ends(g)[d?0:1]):'весь маршрут')+'</small></div>'+seatCells(g||{},d,i,2)+'</div>':'')+
   '<div class="row"><div class="lbl">Схема состава<small>вагонов × мест</small></div>'+keys.map(function(t,n){return capCell(x,d,i,t,n);}).join('')+'</div></div><label class="note">Примечание к схеме<textarea rows="2" data-note data-d="'+d+'" data-i="'+i+'">'+esc((cap[key(x)]||{}).note)+'</textarea></label><footer>'+result(x,d)+'</footer></article>';}).join('');
-  return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('')+orphans(sel);}
-function orphans(sel){var used=[];lists[0].concat(lists[1]).forEach(function(x){used.push(x,x._far,x._full);});
- var rest=entries.filter(function(x){var e=ends(x);return used.indexOf(x)<0&&direct(x)===-1&&(kyiv.test(e[0])||kyiv.test(e[1])||lviv.test(e[0])||lviv.test(e[1]))&&(!sel||x.date===sel);});
- return rest.length?'<h2>Без пары '+dirs[0]+'</h2><p>Эти поезда распознаны, но за эту дату для них нет списка '+dirs[0]+' (или '+dirs[1]+'). Вставьте его, и они появятся в карточках.</p>'+rest.map(function(x){return '<article><header><b>'+esc(x.number)+'</b><strong>'+esc(x.route)+'</strong><span>'+esc(x.date)+' · '+esc(x.dep)+' – '+esc(x.arr)+'</span><span>свободно: '+free(x)+'</span></header></article>';}).join(''):'';}
-var view='cards',way=0;setCity(0);
-document.querySelectorAll('[data-dir]').forEach(function(b){b.onclick=function(){way=+b.dataset.dir%2;setCity(+b.dataset.dir>>1);$('day').value='';document.querySelectorAll('[data-dir]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
+  return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('');}
+var view='cards',way=0,day='';setCity(0);
+document.querySelectorAll('[data-dir]').forEach(function(b){b.onclick=function(){way=+b.dataset.dir%2;setCity(+b.dataset.dir>>1);day='';document.querySelectorAll('[data-dir]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
 document.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
 /* сводная таблица */
 function list(get){var out=keys.map(function(k,n){var v=+get(k)||0;return v?'<span'+(n===2?' class="pk"':n===3?' class="gr"':'')+'>'+names[n]+' <b>'+v+'</b></span>':'';}).join(' ');return out;}
@@ -201,7 +200,7 @@ $('parse').onclick=function(){var r=parseBooking($('text').value.replace(/^[ \t]
   var n=entries.length;entries=entries.filter(function(x){var set=fresh[x.date+'|'+direct(x)];return !set||set[num(x)];});gone=n-entries.length;}
  r.rows.forEach(put);gone+=purge();save();var got=r.rows.map(direct).filter(function(d){return d>=0;});if(got.length&&got.indexOf(city*2+way)<0)document.querySelector('[data-dir="'+got[0]+'"]').click();else render();$('text').value='';}
  $('msg').textContent='Распознано поездов: '+r.rows.length+' из '+r.total+(gone?' · убрано неактуальных: '+gone:'');};
-$('day').onchange=render;
+$('day').onclick=function(ev){var b=ev.target.closest('[data-day]');if(!b)return;day=b.dataset.day;render();$('day').querySelector('[aria-pressed="true"]').focus();};
 window.addEventListener('storage',function(){read();render();});
 read();
 /* один раз переносим поезда со старой днепровской страницы */
