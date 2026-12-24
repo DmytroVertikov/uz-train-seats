@@ -97,7 +97,9 @@ function mins(t){var p=String(t||'').split(':');return p.length>1?p[0]*60+ +p[1]
 function dur(x){var a=mins(x.arr),d=mins(x.dep);return a===null||d===null?null:(a-d+1440)%1440;}
 function shift(date,days){var n=dateOrder(date),d=new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100+days);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2);}
 /* та же поездка до конечной (из Киева) или от конечной (в Киев) */
-function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return s.trim();});return p.length>1?p:null;}
+function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return s.trim();});if(p.length<2)return null;if(ROUTE_FIX[num(x)]&&kyiv.test(p[0]))p[1]=ROUTE_FIX[num(x)];return p;}
+/* реальные конечные станции там, где booking показывает другую */
+var ROUTE_FIX={'749Д':'Відень Гол'};
 function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return lviv.test(s)||kyiv.test(s)?null:dir?s+' - '+ends(x)[1]:ends(x)[0]+' - '+s;}
 /* полный маршрут проходящего поезда, если он не совпадает со строками выше */
 function fullName(x,dir){var p=line(x);if(!p||(dir?lviv:kyiv).test(p[0]))return null;return p[0]+' - '+p[1];}
@@ -107,6 +109,7 @@ function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;ent
  if(y.date===date&&(!best||y.dep))best=y;});return best;}
 function far(x,dir){var best=null;if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
  if(!(dir?kyiv.test(e[1])&&!lviv.test(e[0]):kyiv.test(e[0])&&!lviv.test(e[1])))return;
+ if(ROUTE_FIX[num(x)]&&!dir&&!same(e[1],ROUTE_FIX[num(x)]))return;
  var a=dur(x),b=dur(y),date=x.date;
  if(a!==null&&b!==null){if(b<=a)return;if(dir&&mins(x.dep)-(b-a)<0)date=shift(x.date,-1);}
  if(y.date===date&&(!best||b>dur(best)))best=y;});return best;}
@@ -148,7 +151,7 @@ $('out').addEventListener('click',function(ev){var b=ev.target,td=b.closest('.ce
 function put(row){var old=entries.find(function(y){return y.date===row.date&&num(y)===num(row)&&ends(y).join().toUpperCase()===ends(row).join().toUpperCase();});var now=new Date().toLocaleString('ru-RU');
  if(!old){row.createdAt=now;entries.push(row);return;}
  var ch=changedCategories(old,row);if(ch.length)addHistory(old,row,ch,now);keys.concat('dep','arr').forEach(function(k){old[k]=row[k];});if(row.line)old.line=row.line;old.updatedAt=now;}
-$('parse').onclick=function(){var r=parseBooking($('text').value),gone=0;if(r.rows.length){
+$('parse').onclick=function(){var r=parseBooking($('text').value.replace(/^[ \t]*[*•][ \t]*/gm,'')),gone=0;if(r.rows.length){
  if(r.rows.length===r.total){var fresh={};r.rows.forEach(function(w){var d=direct(w);if(d===0||d===1)(fresh[w.date+'|'+d]||(fresh[w.date+'|'+d]={}))[num(w)]=1;});
   var n=entries.length;entries=entries.filter(function(x){var set=fresh[x.date+'|'+direct(x)];return !set||set[num(x)];});gone=n-entries.length;}
  r.rows.forEach(put);gone+=purge();save();render();$('text').value='';}
