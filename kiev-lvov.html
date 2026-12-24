@@ -36,8 +36,8 @@ footer{display:flex;flex-wrap:wrap;gap:8px 28px;padding:12px 18px;background:var
 .row>.cell.auto:nth-child(4),.row>.cell.auto:nth-child(5){outline:2px dashed #d9a400;outline-offset:-2px}
 .note{display:block;padding:0 14px 14px;color:var(--mut);font-weight:600;font-size:12px}.note textarea{display:block;min-height:0;margin-top:4px;resize:vertical;font-weight:400;font-size:14px;color:var(--ink)}
 .sum{overflow:auto;background:var(--card);border-radius:14px}.sum table{border-collapse:collapse;width:100%;text-align:center;font-size:13px}
-.sum th,.sum td{border:1px solid var(--line);padding:5px 6px;white-space:nowrap}.sum thead th{background:var(--soft)}
-.sum .pk{background:var(--pink)}.sum .gr{background:var(--green)}.sum .tr{position:sticky;left:0;background:var(--card);text-align:left}.sum .rt{font-size:12px;text-align:left}
+.sum th,.sum td{border:1px solid var(--line);padding:6px 8px;vertical-align:middle;text-align:left}.sum thead th{background:var(--soft)}
+.sum span{display:inline-block;white-space:nowrap;margin-right:6px;padding:0 4px;border-radius:5px}.sum .pk{background:var(--pink)}.sum .gr{background:var(--green)}
 body:has(.sum){max-width:none}
 </style></head><body>
 <h1>Киев ⇄ Львов</h1>
@@ -158,17 +158,14 @@ function orphans(sel){var used=[];lists[0].concat(lists[1]).forEach(function(x){
 var view='cards';
 document.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
 /* сводная таблица */
-function table(sel){var cols=keys.slice(0,7),heads=names.slice(0,7);
- function tint(n){return n===2?' class="pk"':n===3?' class="gr"':'';}
- function cells(r){return cols.map(function(k,n){return '<td'+tint(n)+'>'+(r&&r[k]!==''&&r[k]!=null?esc(r[k]):'–')+'</td>';}).join('');}
- function th(list){return list.map(function(v,n){return '<th'+tint(n)+'>'+v+'</th>';}).join('');}
- return dirs.map(function(title,d){var rows=lists[d].filter(function(x){return !sel||x.date===sel;}).map(function(x){
+function list(get){var out=keys.map(function(k,n){var v=+get(k)||0;return v?'<span'+(n===2?' class="pk"':n===3?' class="gr"':'')+'>'+names[n]+' <b>'+v+'</b></span>':'';}).join(' ');return out;}
+function places(r){if(!r||keys.every(function(k){return r[k]===''||r[k]==null;}))return '–';return list(function(k){return r[k];})||'0';}
+function table(sel){return dirs.map(function(title,d){var rows=lists[d].filter(function(x){return !sel||x.date===sel;}).map(function(x){
   var fn=fullName(x,d),r=fn?x._full:x._far,name=fn||(r&&!isSubst(x,r,d)?ends(r).join(' - '):farName(x,d))||'';
   var total=0,auto=false,by={},wag={},all=0;keys.forEach(function(t){var s=scheme(x,d,t);by[t]=0;wag[t]=0;s.l.forEach(function(l){by[t]+=(+l.w||0)*(+l.p||0);wag[t]+=+l.w||0;});total+=by[t];all+=wag[t];if(s.auto)auto=true;});
-  function pct(y){if(!y||!total||keys.every(function(k){return y[k]===''||y[k]==null;}))return '–';if(keys.some(function(k){return +y[k]>by[k];}))return 'проверьте схему';return (auto?'≈ ':'')+Math.round((total-free(y))/total*100)+'%';}
-  return '<tr><th class="tr">'+esc(x.number)+'<small>'+esc(x.date)+' · '+esc(x.dep)+'</small></th>'+cells(x)+cells(r)+'<td class="rt">'+esc(name||'–')+'</td>'+
-  cols.map(function(t,n){return '<td'+(n===2?' class="pk"':n===3?' class="gr"':'')+'>'+(wag[t]||'–')+'</td>';}).join('')+'<td><b>'+(all||'–')+'</b></td><td><b>'+pct(x)+'</b>'+(name?'<small>'+pct(r)+'</small>':'')+'</td></tr>';}).join('');
- return '<h2>'+title+'</h2>'+(rows?'<div class="sum"><table><thead><tr><th rowspan="2">Поезд</th><th colspan="7">Места: '+title+'</th><th colspan="8">Места: до конечной / весь маршрут</th><th colspan="8">Вагоны</th><th rowspan="2">Населённость</th></tr><tr>'+th(heads)+th(heads)+'<th>Маршрут</th>'+th(heads)+'<th>Всего</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>Поездов нет.</p>');}).join('');}
+  function pct(y){if(!y||!total||keys.every(function(k){return y[k]===''||y[k]==null;}))return '';if(keys.some(function(k){return +y[k]>by[k];}))return 'проверьте схему';return (auto?'≈ ':'')+Math.round((total-free(y))/total*100)+'%';}
+  return '<tr><th>'+esc(x.number)+'<small>'+esc(x.date)+' · '+esc(x.dep)+'</small></th><td>'+esc(name||ends(x).join(' - '))+'</td><td>'+places(x)+'</td><td>'+(name?places(r):'–')+'</td><td>'+(all?list(function(k){return wag[k];})+' · всего <b>'+all+'</b>':'–')+'</td><td><b>'+((name&&pct(r))||pct(x)||'–')+'</b></td></tr>';}).join('');
+ return '<h2>'+title+'</h2>'+(rows?'<div class="sum"><table><thead><tr><th>Поезд</th><th>Маршрут</th><th>Места: '+title+'</th><th>Места: до конечной / весь маршрут</th><th>Вагоны</th><th>Населённость</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>Поездов нет.</p>');}).join('');}
 function writeCap(td){var x=lists[td.dataset.d][td.dataset.i],c=cap[key(x)]||(cap[key(x)]={});c[td.dataset.t]=Array.prototype.map.call(td.querySelectorAll('.line'),function(l){var a=l.querySelectorAll('input');return {w:a[0].value.replace(/\D/g,''),p:a[1].value.replace(/\D/g,'')};}).filter(function(l){return l.w||l.p;});save();}
 $('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
  if('note' in ds){var k=key(lists[ds.d][ds.i]);(cap[k]||(cap[k]={})).note=el.value;save();return;}
