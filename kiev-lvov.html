@@ -27,7 +27,14 @@ header button{margin-left:auto;padding:5px 10px;font-size:12px}
 .mini{font-size:12px;padding:1px 8px;background:none}
 footer{display:flex;flex-wrap:wrap;gap:8px 28px;padding:12px 18px;background:var(--soft)}
 .m{flex:1 1 200px}.m em{float:right;font-style:normal;font-weight:700}.track{clear:both;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;background:var(--ok)}
-</style></style></head><body>
+/* женские (ЖК) и детские (ДК) */
+:root{--pink:#fbd5e6;--green:#d3f0d6}
+@media(prefers-color-scheme:dark){:root{--pink:#56243c;--green:#1f4a2c}}
+.row>div:nth-child(4){background:var(--pink);border-radius:12px}.row>div:nth-child(5){background:var(--green);border-radius:12px}
+.row>div:nth-child(4) .n,.row>div:nth-child(5) .n{background:transparent}
+.head>div:nth-child(4),.head>div:nth-child(5){color:var(--ink);padding:3px 0}
+.row>.cell.auto:nth-child(4),.row>.cell.auto:nth-child(5){outline:2px dashed #d9a400;outline-offset:-2px}
+</style></head><body>
 <h1>Киев ⇄ Львов</h1>
 <details><summary>Вставить список с booking.uz.gov.ua</summary>
 <textarea id="text" placeholder="Вставьте скопированный список поездов" aria-label="Текст с booking.uz.gov.ua"></textarea><div class="bar"><button class="primary" id="parse">Распознать</button></div>
