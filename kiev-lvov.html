@@ -114,9 +114,9 @@ function mins(t){var p=String(t||'').split(':');return p.length>1?p[0]*60+ +p[1]
 function dur(x){var a=mins(x.arr),d=mins(x.dep);return a===null||d===null?null:(a-d+1440)%1440;}
 function shift(date,days){var n=dateOrder(date),d=new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100+days);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2);}
 /* та же поездка до конечной (из Киева) или от конечной (в Киев) */
-function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return s.trim();});if(p.length<2)return null;if(ROUTE_FIX[num(x)]&&kyiv.test(p[0]))p[1]=ROUTE_FIX[num(x)];return p;}
+function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return s.trim();});if(p.length<2)return null;if(ROUTE_FIX[num(x)]&&kyiv.test(p[0]))p[1]=ROUTE_FIX[num(x)];if(ROUTE_FIX[num(x)]&&kyiv.test(p[1]))p[0]=ROUTE_FIX[num(x)];return p;}
 /* реальные конечные станции там, где booking показывает другую */
-var ROUTE_FIX={'749Д':'Відень Гол'};
+var ROUTE_FIX={'749Д':'Відень Гол','347Л':'Відень Гол'};
 function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return lviv.test(s)||kyiv.test(s)?null:dir?s+' - '+ends(x)[1]:ends(x)[0]+' - '+s;}
 /* полный маршрут проходящего поезда, если он не совпадает со строками выше */
 function fullName(x,dir){var p=line(x);if(!p||kyiv.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
@@ -131,7 +131,7 @@ function substFor(x,dir){var p=line(x),r=p&&SUBST.find(function(s){return s[0].t
 function isSubst(x,y,dir){var s=substFor(x,dir);return !!(s&&y&&s.test(ends(y)[dir?0:1]));}
 function far(x,dir){var best=null;if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
  if(!(dir?kyiv.test(e[1])&&!lviv.test(e[0]):kyiv.test(e[0])&&!lviv.test(e[1])))return;
- if(ROUTE_FIX[num(x)]&&!dir&&!same(e[1],ROUTE_FIX[num(x)]))return;
+ if(ROUTE_FIX[num(x)]&&!same(e[dir?0:1],ROUTE_FIX[num(x)]))return;
  var a=dur(x),b=dur(y),date=x.date;
  if(a!==null&&b!==null){if(b<=a)return;if(dir&&mins(x.dep)-(b-a)<0)date=shift(x.date,-1);}
  if(y.date===date&&(!best||isSubst(x,y,dir)>isSubst(x,best,dir)||isSubst(x,y,dir)===isSubst(x,best,dir)&&b>dur(best)))best=y;});return best;}
