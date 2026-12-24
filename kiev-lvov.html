@@ -125,6 +125,7 @@ $('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
  setTimeout(function(){var all=function(){return Array.from($('out').querySelectorAll('input,button'));},n=all().indexOf(document.activeElement),y=scrollY;render();if(n>=0&&all()[n])all()[n].focus();scrollTo(scrollX,y);},0);});
 $('out').addEventListener('click',function(ev){var b=ev.target,td=b.closest('.cell');if('plus' in b.dataset){b.insertAdjacentHTML('beforebegin','<div class="line"><input class="cap" inputmode="numeric" aria-label="Вагонов">×<input class="cap" inputmode="numeric" aria-label="Мест в вагоне"></div>');}else if('ok' in b.dataset){writeCap(td);render();}});
 function put(row){var old=entries.find(function(y){return y.date===row.date&&num(y)===num(row)&&ends(y).join().toUpperCase()===ends(row).join().toUpperCase();});var now=new Date().toLocaleString('ru-RU');
+ if(!old){row.createdAt=now;entries.push(row);return;}
  var ch=changedCategories(old,row);if(ch.length)addHistory(old,row,ch,now);keys.concat('dep','arr').forEach(function(k){old[k]=row[k];});if(row.line)old.line=row.line;old.updatedAt=now;}
 $('parse').onclick=function(){var r=parseBooking($('text').value);r.rows.forEach(put);if(r.rows.length){save();render();$('text').value='';}$('msg').textContent='Распознано поездов: '+r.rows.length+' из '+r.total;};
 $('day').onchange=render;
