@@ -48,8 +48,6 @@ body:has(.sum){max-width:none}
 .pl{width:250px}.sum td span{font-size:15px;line-height:1.7;margin-right:8px}.sum td span b{font-size:20px}
 .sum td .all b{font-size:20px}
 .sum td span{font-size:20px;font-weight:600}.sum td span b{font-weight:700}
-.ed{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;padding:1px 3px;border-radius:8px;font-size:20px;font-weight:600}
-.ed input{width:60px;padding:2px 4px;text-align:center;font-size:20px;font-weight:700}
 .dirs button{flex:1;font-size:18px;padding:12px}
 </style></head><body>
 <h1>Киев ⇄ Львов</h1>
@@ -121,7 +119,7 @@ function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return
 var ROUTE_FIX={'749Д':'Відень Гол'};
 function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return lviv.test(s)||kyiv.test(s)?null:dir?s+' - '+ends(x)[1]:ends(x)[0]+' - '+s;}
 /* полный маршрут проходящего поезда, если он не совпадает со строками выше */
-function fullName(x,dir){var p=line(x);if(!p||(dir?lviv:kyiv).test(p[0])||dir&&kyiv.test(p[1]))return null;return p[0]+' - '+p[1];}
+function fullName(x,dir){var p=line(x);if(!p||kyiv.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
 function same(a,b){a=a.toLowerCase();b=b.toLowerCase();return a.indexOf(b)===0||b.indexOf(a)===0;}
 function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;entries.forEach(function(y){var e=ends(y);if(e.length<2||num(y)!==num(x))return;
  var alias=isSubst(x,y,dir);if(!(same(e[0],p[0])||dir&&alias)||!(same(e[1],p[1])||!dir&&alias))return;
@@ -166,7 +164,7 @@ function render(){build();var sel=$('day').value,dates=[];lists[way].forEach(fun
   '<div class="row"><div class="lbl">Схема состава<small>вагонов × мест</small></div>'+keys.map(function(t,n){return capCell(x,d,i,t,n);}).join('')+'</div></div><label class="note">Примечание к схеме<textarea rows="2" data-note data-d="'+d+'" data-i="'+i+'">'+esc((cap[key(x)]||{}).note)+'</textarea></label><footer>'+result(x,d)+'</footer></article>';}).join('');
   return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('')+orphans(sel);}
 function orphans(sel){var used=[];lists[0].concat(lists[1]).forEach(function(x){used.push(x,x._far,x._full);});
- var rest=entries.filter(function(x){var e=ends(x);return used.indexOf(x)<0&&direct(x)===-1&&(kyiv.test(e[0])||kyiv.test(e[1]))&&(!sel||x.date===sel);});
+ var rest=entries.filter(function(x){var e=ends(x);return used.indexOf(x)<0&&direct(x)===-1&&(kyiv.test(e[0])||kyiv.test(e[1])||lviv.test(e[0])||lviv.test(e[1]))&&(!sel||x.date===sel);});
  return rest.length?'<h2>Без пары Киев - Львов</h2><p>Эти поезда распознаны, но за эту дату для них нет списка Киев - Львов (или Львов - Киев). Вставьте его, и они появятся в карточках.</p>'+rest.map(function(x){return '<article><header><b>'+esc(x.number)+'</b><strong>'+esc(x.route)+'</strong><span>'+esc(x.date)+' · '+esc(x.dep)+' – '+esc(x.arr)+'</span><span>свободно: '+free(x)+'</span></header></article>';}).join(''):'';}
 var view='cards',way=0;
 document.querySelectorAll('[data-dir]').forEach(function(b){b.onclick=function(){way=+b.dataset.dir;document.querySelectorAll('[data-dir]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
@@ -176,16 +174,11 @@ function list(get){var out=keys.map(function(k,n){var v=+get(k)||0;return v?'<sp
 function places(r){if(!r)return '–';return list(function(k){return r[k];})||'0';}
 function gauge(v){var n=parseInt(String(v).replace(/\D/g,''),10);if(isNaN(n))return '<small>'+(v||'–')+'</small>';
  var c=n>=75?'hi':n>=40?'mid':'lo';return '<div class="g '+c+'"><b>'+(v.charAt(0)==='≈'?'<i>≈</i>':'')+n+'<i>%</i></b><u><s style="width:'+Math.min(n,100)+'%"></s></u></div>';}
-var shown={};
-/* поля мест: типы с данными или вагонами; «+» открывает все */
-function edit(x,r,w,d,i){var id=[d,key(x),w].join('|'),every=shown[id];
- return keys.map(function(k,n){var v=r&&r[k]!=null?r[k]:'';if(!every&&!(+v)&&!scheme(x,d,k).l.length)return '';
-  return '<label class="ed'+(n===2?' pk':n===3?' gr':'')+'">'+names[n]+'<input inputmode="numeric" data-seat="'+k+'" data-d="'+d+'" data-i="'+i+'" data-w="'+w+'" value="'+esc(v)+'" placeholder="0"></label>';}).join('')+(every?'':'<button class="mini" data-all="'+esc(id)+'" title="Все типы мест" aria-label="Все типы мест">+</button>');}
 function table(sel){return dirs.map(function(title,d){if(d!==way)return '';var rows=lists[d].map(function(x,i){if(sel&&x.date!==sel)return '';
   var fn=fullName(x,d),r=fn?x._full:x._far,name=fn||(r&&!isSubst(x,r,d)?ends(r).join(' - '):farName(x,d))||'';
   var total=0,auto=false,by={},wag={},all=0;keys.forEach(function(t){var s=scheme(x,d,t);by[t]=0;wag[t]=0;s.l.forEach(function(l){by[t]+=(+l.w||0)*(+l.p||0);wag[t]+=+l.w||0;});total+=by[t];all+=wag[t];if(s.auto)auto=true;});
   function pct(y){if(!y)return '';if(!free(y))return '100%';if(!total)return '';if(keys.some(function(k){return +y[k]>by[k];}))return 'проверьте схему';return (auto?'≈ ':'')+Math.round((total-free(y))/total*100)+'%';}
-  return '<tr><th>'+esc(x.number)+'<small>'+esc(x.date)+' · '+esc(x.dep)+'</small></th><td>'+esc(name||ends(x).join(' - '))+'</td><td><div class="pl">'+edit(x,x,0,d,i)+'</div></td><td><div class="pl">'+(name?edit(x,r,fn?2:1,d,i):'–')+'</div></td><td>'+(all?'<div class="wg"><div>'+list(function(k){return wag[k];})+'</div><em class="all">всего <b>'+all+'</b></em></div>':'–')+'</td><td class="oc">'+gauge((name&&pct(r))||pct(x))+'</td></tr>';}).join('');
+  return '<tr><th>'+esc(x.number)+'<small>'+esc(x.date)+' · '+esc(x.dep)+'</small></th><td>'+esc(name||ends(x).join(' - '))+'</td><td><div class="pl">'+places(x)+'</div></td><td><div class="pl">'+(name?places(r):'–')+'</div></td><td>'+(all?'<div class="wg"><div>'+list(function(k){return wag[k];})+'</div><em class="all">всего <b>'+all+'</b></em></div>':'–')+'</td><td class="oc">'+gauge((name&&pct(r))||pct(x))+'</td></tr>';}).join('');
  return '<h2>'+title+'</h2>'+(rows?'<div class="sum"><table><thead><tr><th>Поезд</th><th>Маршрут</th><th>Места:<br>'+title+'</th><th>До конечной /<br>весь маршрут</th><th>Вагоны</th><th>Населённость</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>Поездов нет.</p>');}).join('');}
 function writeCap(td){var x=lists[td.dataset.d][td.dataset.i],c=cap[key(x)]||(cap[key(x)]={});c[td.dataset.t]=Array.prototype.map.call(td.querySelectorAll('.line'),function(l){var a=l.querySelectorAll('input');return {w:a[0].value.replace(/\D/g,''),p:a[1].value.replace(/\D/g,'')};}).filter(function(l){return l.w||l.p;});save();}
 $('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
@@ -196,7 +189,7 @@ $('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
   save();}
  /* перерисовка после перехода фокуса, чтобы Tab не сбрасывался */
  setTimeout(function(){var all=function(){return Array.from($('out').querySelectorAll('input,button'));},n=all().indexOf(document.activeElement),y=scrollY;render();if(n>=0&&all()[n])all()[n].focus();scrollTo(scrollX,y);},0);});
-$('out').addEventListener('click',function(ev){var b=ev.target,td=b.closest('.cell');if('all' in b.dataset){shown[b.dataset.all]=1;render();}else if('plus' in b.dataset){b.insertAdjacentHTML('beforebegin','<div class="line"><input class="cap" inputmode="numeric" aria-label="Вагонов">×<input class="cap" inputmode="numeric" aria-label="Мест в вагоне"></div>');}else if('ok' in b.dataset){writeCap(td);render();}});
+$('out').addEventListener('click',function(ev){var b=ev.target,td=b.closest('.cell');if('plus' in b.dataset){b.insertAdjacentHTML('beforebegin','<div class="line"><input class="cap" inputmode="numeric" aria-label="Вагонов">×<input class="cap" inputmode="numeric" aria-label="Мест в вагоне"></div>');}else if('ok' in b.dataset){writeCap(td);render();}});
 function put(row){var old=entries.find(function(y){return y.date===row.date&&num(y)===num(row)&&ends(y).join().toUpperCase()===ends(row).join().toUpperCase();});var now=new Date().toLocaleString('ru-RU');
  if(!old){row.createdAt=now;entries.push(row);return;}
  var ch=changedCategories(old,row);if(ch.length)addHistory(old,row,ch,now);keys.concat('dep','arr').forEach(function(k){old[k]=row[k];});if(row.line)old.line=row.line;old.updatedAt=now;}
