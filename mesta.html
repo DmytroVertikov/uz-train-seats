@@ -133,9 +133,11 @@ function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;ent
 var SUBST=[[/^рах/i,/^(ворохт)/i],[/^солотв/i,/^(хуст)/i]];
 function substFor(x,dir){var p=line(x),r=p&&SUBST.find(function(s){return s[0].test(p[dir?0:1]);});return r?r[1]:null;}
 function isSubst(x,y,dir){var s=substFor(x,dir);return !!(s&&y&&s.test(ends(y)[dir?0:1]));}
-function far(x,dir){var best=null;if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
+function far(x,dir){var best=null,sub=substFor(x,dir);if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
  if(!(dir?kyiv.test(e[1])&&!lviv.test(e[0]):kyiv.test(e[0])&&!lviv.test(e[1])))return;
  if(city===0&&ROUTE_FIX[num(x)]&&!same(e[dir?0:1],ROUTE_FIX[num(x)]))return;
+ /* у Рахова и Солотвино другие промежуточные станции не подставляем */
+ if(sub&&!isSubst(x,y,dir)&&!same(e[dir?0:1],line(x)[dir?0:1]))return;
  var a=dur(x),b=dur(y),date=x.date;
  if(a!==null&&b!==null){if(b<=a)return;if(dir&&mins(x.dep)-(b-a)<0)date=shift(x.date,-1);}
  if(y.date===date&&(!best||isSubst(x,y,dir)>isSubst(x,best,dir)||isSubst(x,y,dir)===isSubst(x,best,dir)&&b>dur(best)))best=y;});return best;}
@@ -164,7 +166,7 @@ function render(){build();var dates=[];lists[way].forEach(function(x){if(dates.i
   return '<article><header><b>'+esc(x.number)+'</b><strong>'+esc(x.dep||'--:--')+' – '+esc(x.arr||'--:--')+'</strong><span>'+esc(x.date)+'</span>'+(line(x)?'<span>поезд '+esc(line(x).join(' → '))+'</span>':'')+'</header><div class="scroll">'+
   '<div class="row head"><div></div>'+names.map(function(n){return '<div>'+n+'</div>';}).join('')+'</div>'+
   '<div class="row"><div class="lbl">'+title+'<small>свободные места</small></div>'+seatCells(x,d,i,0)+'</div>'+
-  (name?'<div class="row"><div class="lbl">'+esc(name)+'<small>'+(isSubst(x,f,d)?'по выборке '+esc(ends(f)[d?0:1]):'свободные места')+'</small></div>'+seatCells(f||{},d,i,1)+'</div>':'')+
+  (name?'<div class="row"><div class="lbl">'+esc(name)+'<small>'+(isSubst(x,f,d)?'по выборке '+esc(ends(f)[d?0:1]):!f&&substFor(x,d)?'по выборке '+(/хуст/i.test(substFor(x,d).source)?'Хуст':'Ворохта'):'свободные места')+'</small></div>'+seatCells(f||{},d,i,1)+'</div>':'')+
   (gname?'<div class="row"><div class="lbl">'+esc(gname)+'<small>'+(isSubst(x,g,d)?'по выборке '+esc(ends(g)[d?0:1]):'весь маршрут')+'</small></div>'+seatCells(g||{},d,i,2)+'</div>':'')+
   '<div class="row"><div class="lbl">Схема состава<small>вагонов × мест</small></div>'+keys.map(function(t,n){return capCell(x,d,i,t,n);}).join('')+'</div></div><label class="note">Примечание к схеме<textarea rows="2" data-note data-d="'+d+'" data-i="'+i+'">'+esc((cap[key(x)]||{}).note)+'</textarea></label><footer>'+result(x,d)+'</footer></article>';}).join('');
   return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('');}
