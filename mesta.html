@@ -57,7 +57,7 @@ body:has(.sum){max-width:none}
 <details><summary>Вставить список с booking.uz.gov.ua</summary>
 <textarea id="text" placeholder="Вставьте скопированный список поездов" aria-label="Текст с booking.uz.gov.ua"></textarea><div class="bar"><button class="primary" id="parse">Распознать</button></div>
 </details>
-<nav class="bar dirs"><button data-dir="0" class="primary" aria-pressed="true">Киев - Львов</button><button data-dir="1" aria-pressed="false">Львов - Киев</button><button data-dir="2" aria-pressed="false">Днепр - Львов</button><button data-dir="3" aria-pressed="false">Львов - Днепр</button></nav>
+<nav class="bar dirs"><button data-dir="0" class="primary" aria-pressed="true">Киев - Львов</button><button data-dir="1" aria-pressed="false">Львов - Киев</button><button data-dir="2" aria-pressed="false">Днепр - Львов</button><button data-dir="3" aria-pressed="false">Львов - Днепр</button><button data-dir="4" aria-pressed="false">Одесса - Львов</button><button data-dir="5" aria-pressed="false">Львов - Одесса</button></nav>
 <nav class="bar"><button data-view="cards" class="primary" aria-pressed="true">Карточки</button><button data-view="table" aria-pressed="false">Таблица</button></nav>
 <div class="bar"><nav class="days" id="day" aria-label="Дата"></nav><span id="msg" role="status"></span></div>
 <div id="out"></div>
@@ -102,7 +102,7 @@ function changedCategories(oldRow,newRow){return keys.filter(function(k){return 
 var CAP='uzTrainCapacityV2',$=function(i){return document.getElementById(i);},entries,cap;
 var names=['Л','К','ЖК','ДК','П','С1','С2','С3'];
 /* города, откуда и куда ездим во Львов; kyiv и dirs относятся к выбранному городу */
-var CITIES=[{name:'Киев',re:/^(київ|киев|kyiv)/i},{name:'Днепр',re:/^(дніпро|днепр|dnipro)(?![а-яіїєґa-z])/i}],city,kyiv,dirs;
+var CITIES=[{name:'Киев',re:/^(київ|киев|kyiv)/i},{name:'Днепр',re:/^(дніпро|днепр|dnipro)(?![а-яіїєґa-z])/i},{name:'Одесса',re:/^(одеса|одесса|odesa|odessa)(?![а-яіїєґa-z])/i}],city,kyiv,dirs;
 function setCity(n){city=n;kyiv=CITIES[n].re;dirs=[CITIES[n].name+' - Львов','Львов - '+CITIES[n].name];}
 var lviv=/^(львів|львов|lviv)/i;
 var MY='uzKyivLvivV1';
