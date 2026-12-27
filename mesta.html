@@ -125,7 +125,7 @@ function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return
 var ROUTE_FIX={'749Д':'Відень Гол','347Л':'Відень Гол'};
 function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return lviv.test(s)||kyiv.test(s)?null:dir?s+' - '+ends(x)[1]:ends(x)[0]+' - '+s;}
 /* полный маршрут проходящего поезда, если он не совпадает со строками выше */
-function fullName(x,dir){var p=line(x);if(!p||kyiv.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
+function fullName(x,dir){var p=line(x);if(!p||kyiv.test(p[dir?1:0])||city===0&&/^(дарни|darny)/i.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
 function same(a,b){a=a.toLowerCase();b=b.toLowerCase();return a.indexOf(b)===0||b.indexOf(a)===0;}
 function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;entries.forEach(function(y){var e=ends(y);if(e.length<2||num(y)!==num(x))return;
  var alias=isSubst(x,y,dir);if(!(same(e[0],p[0])||dir&&alias)||!(same(e[1],p[1])||!dir&&alias))return;
