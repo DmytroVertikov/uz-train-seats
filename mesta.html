@@ -210,6 +210,32 @@ function table(sel){return dirs.map(function(title,d){if(d!==way)return '';var r
 /* снимок таблицы в PNG: заголовок с датой и направлением + таблица целиком */
 try{$('shotWag').checked=localStorage.getItem('uzShotWag')!=='0';}catch(e){}
 $('shotWag').onchange=function(){try{localStorage.setItem('uzShotWag',this.checked?'1':'0');}catch(e){}};
+
+/* --- делим длинный снимок на части --- */
+var MAXH=1700; /* высота части в CSS-пикселях до масштабирования; при scale=2 это ~3400 px */
+function saveCanvas(canvas,name){
+  return new Promise(function(resolve){
+    canvas.toBlob(function(blob){
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},1500);resolve();
+    });
+  });
+}
+function splitShot(canvas,base,msg){
+  var h=canvas.height,W=canvas.width,parts=Math.ceil(h/MAXH),seq=[];
+  if(parts<=1){seq.push({y:0,h:h,n:1});}
+  else{for(var i=0;i<parts;i++){var y=i*MAXH,hpart=Math.min(MAXH,h-y);seq.push({y:y,h:hpart,n:i+1});}}
+  /* серийное сохранение, чтобы браузер не проглотил быстрые скачивания */
+  var i=0;
+  function next(){
+    if(i>=seq.length){msg.textContent='Сохранено частей: '+seq.length;return;}
+    var p=seq[i++],c=document.createElement('canvas');c.width=W;c.height=p.h;
+    var ctx=c.getContext('2d');ctx.drawImage(canvas,0,p.y,W,p.h,0,0,W,p.h);
+    var suffix=seq.length>1?'_'+(p.n)+'из'+seq.length:'';
+    saveCanvas(c,base+suffix+'.png').then(function(){msg.textContent='Сохраняю часть '+p.n+' из '+seq.length+'…';setTimeout(next,120);});
+  }
+  next();
+}
 $('shot').onclick=function(){var src=$('out').querySelector('.sum table'),msg=$('msg');
  if(!src){msg.textContent='В таблице нет поездов';return;}
  if(!window.html2canvas){msg.textContent='Для снимка нужен интернет: обновите страницу';return;}
@@ -221,7 +247,8 @@ $('shot').onclick=function(){var src=$('out').querySelector('.sum table'),msg=$(
  copy.tHead.rows[0].deleteCell(1);box.appendChild(copy);document.body.appendChild(box);
  msg.textContent='Готовлю снимок…';
  html2canvas(box,{scale:2,backgroundColor:getComputedStyle(document.body).backgroundColor,windowWidth:box.scrollWidth+40}).then(function(c){
-  c.toBlob(function(blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title.replace(' · ','_').replace(/ - /g,'-')+'.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);msg.textContent='Снимок сохранён в загрузки';});
+  var base=title.replace(' · ','_').replace(/ - /g,'-');
+  splitShot(c,base,msg);
  }).catch(function(){msg.textContent='Не удалось сделать снимок';}).then(function(){box.remove();});};
 function writeCap(td){var x=lists[td.dataset.d][td.dataset.i],c=cap[key(x)]||(cap[key(x)]={});c[td.dataset.t]=Array.prototype.map.call(td.querySelectorAll('.line'),function(l){var a=l.querySelectorAll('input');return {w:a[0].value.replace(/\D/g,''),p:a[1].value.replace(/\D/g,'')};}).filter(function(l){return l.w||l.p;});save();}
 $('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
