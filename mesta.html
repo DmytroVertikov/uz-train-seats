@@ -198,15 +198,15 @@ $('shotWag').onchange=function(){try{localStorage.setItem('uzShotWag',this.check
 $('shot').onclick=function(){var src=$('out').querySelector('.sum table'),msg=$('msg');
  if(!src){msg.textContent='В таблице нет поездов';return;}
  if(!window.html2canvas){msg.textContent='Для снимка нужен интернет: обновите страницу';return;}
- var dates=[];lists[way].forEach(function(x){if((!$('day').value||x.date===$('day').value)&&dates.indexOf(x.date)<0)dates.push(x.date);});
+ var dates=[];lists[way].forEach(function(x){if((!day||x.date===day)&&dates.indexOf(x.date)<0)dates.push(x.date);});
  if(dates.length!==1){msg.textContent='Выберите дату для снимка';return;}
- var day=dates[0],title=day+' · '+dirs[way],box=document.createElement('div');
+ var date=dates[0],title=date+' · '+dirs[way],box=document.createElement('div');
  box.className='sum shot';box.innerHTML='<h2>'+esc(title)+'</h2>';var copy=src.cloneNode(true);if(!$('shotWag').checked){Array.prototype.forEach.call(copy.querySelectorAll('.w'),function(c){c.remove();});var sub=copy.tHead.rows[1];if(sub)sub.remove();}/* поезд и маршрут в одной узкой колонке, без даты и времени */
  Array.prototype.forEach.call(copy.tBodies[0].rows,function(r){var t=r.cells[0],route=r.cells[1];t.querySelector('small').remove();t.insertAdjacentHTML('beforeend','<small>'+route.innerHTML.replace(' - ',' -<br>')+'</small>');r.deleteCell(1);});
  copy.tHead.rows[0].deleteCell(1);box.appendChild(copy);document.body.appendChild(box);
  msg.textContent='Готовлю снимок…';
  html2canvas(box,{scale:2,backgroundColor:getComputedStyle(document.body).backgroundColor,windowWidth:box.scrollWidth+40}).then(function(c){
-  c.toBlob(function(blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(day||'vse-daty')+(way?'_lvov-kiev':'_kiev-lvov')+'.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);msg.textContent='Снимок сохранён в загрузки';});
+  c.toBlob(function(blob){var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=title.replace(' · ','_').replace(/ - /g,'-')+'.png';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);msg.textContent='Снимок сохранён в загрузки';});
  }).catch(function(){msg.textContent='Не удалось сделать снимок';}).then(function(){box.remove();});};
 function writeCap(td){var x=lists[td.dataset.d][td.dataset.i],c=cap[key(x)]||(cap[key(x)]={});c[td.dataset.t]=Array.prototype.map.call(td.querySelectorAll('.line'),function(l){var a=l.querySelectorAll('input');return {w:a[0].value.replace(/\D/g,''),p:a[1].value.replace(/\D/g,'')};}).filter(function(l){return l.w||l.p;});save();}
 $('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
