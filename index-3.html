@@ -79,7 +79,7 @@ body:has(.sum){max-width:none}
 <details><summary>Вставить список с booking.uz.gov.ua</summary>
 <textarea id="text" placeholder="Вставьте скопированный список поездов" aria-label="Текст с booking.uz.gov.ua"></textarea><div class="bar"><button class="primary" id="parse">Распознать</button></div>
 </details>
-<nav class="bar dirs"><button data-dir="0" class="primary" aria-pressed="true">Киев - Львов</button><button data-dir="1" aria-pressed="false">Львов - Киев</button><button data-dir="2" aria-pressed="false">Днепр - Львов</button><button data-dir="3" aria-pressed="false">Львов - Днепр</button><button data-dir="4" aria-pressed="false">Одесса - Львов</button><button data-dir="5" aria-pressed="false">Львов - Одесса</button></nav>
+<nav class="bar dirs"><button data-dir="0" class="primary" aria-pressed="true">Киев - Львов</button><button data-dir="1" aria-pressed="false">Львов - Киев</button><button data-dir="2" aria-pressed="false">Днепр - Львов</button><button data-dir="3" aria-pressed="false">Львов - Днепр</button><button data-dir="4" aria-pressed="false">Одесса - Львов</button><button data-dir="5" aria-pressed="false">Львов - Одесса</button><button data-dir="6" aria-pressed="false">Кривой Рог - Львов</button><button data-dir="7" aria-pressed="false">Львов - Кривой Рог</button><button data-dir="8" aria-pressed="false">Николаев - Львов</button><button data-dir="9" aria-pressed="false">Львов - Николаев</button></nav>
 <nav class="bar"><button data-view="cards" class="primary" aria-pressed="true">Карточки</button><button data-view="table" aria-pressed="false">Таблица</button></nav>
 <div class="bar"><nav class="days" id="day" aria-label="Дата"></nav><span id="msg" role="status"></span></div>
 <div class="bar" id="shotBar" hidden><button id="shot" class="primary">Сохранить снимок таблицы</button><label class="chk"><input type="checkbox" id="shotWag" checked> Вагоны на снимке</label></div>
@@ -126,7 +126,13 @@ function changedCategories(oldRow,newRow){return keys.filter(function(k){return 
 var CAP='uzTrainCapacityV2',$=function(i){return document.getElementById(i);},entries,cap;
 var names=['Л','К','ЖК','ДК','П','С1','С2','С3'];
 /* города, откуда и куда ездим во Львов; kyiv и dirs относятся к выбранному городу */
-var CITIES=[{name:'Киев',re:/^(київ|киев|kyiv)/i},{name:'Днепр',re:/^(дніпро|днепр|dnipro)(?![а-яіїєґa-z])/i},{name:'Одесса',re:/^(одеса|одесса|odesa|odessa)(?![а-яіїєґa-z])/i}],city,kyiv,dirs;
+var CITIES=[
+  {name:'Киев',re:/^(київ|киев|kyiv)/i},
+  {name:'Днепр',re:/^(дніпро|днепр|dnipro)(?![а-яіїєґa-z])/i},
+  {name:'Одесса',re:/^(одеса|одесса|odesa|odessa)(?![а-яіїєґa-z])/i},
+  {name:'Кривой Рог',re:/^(кр\.?\s*ріг|кр\.?\s*рог|кривий\s+ріг|кривой\s+рог|kryvyi\s+rih|kryvyy\s+rih)/i},
+  {name:'Николаев',re:/^(миколаїв|николаев|mykolaiv|nikolaev)(?![а-яіїєґa-z])/i}
+],city,kyiv,dirs;
 function setCity(n){city=n;kyiv=CITIES[n].re;dirs=[CITIES[n].name+' - Львов','Львов - '+CITIES[n].name];}
 var lviv=/^(львів|львов|lviv)/i;
 var MY='uzKyivLvivV1';
@@ -155,8 +161,8 @@ function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;ent
  var alias=isSubst(x,y,dir);if(!(same(e[0],p[0])||dir&&alias)||!(same(e[1],p[1])||!dir&&alias))return;
  var date=mins(y.dep)!==null&&mins(x.dep)!==null&&mins(y.dep)>mins(x.dep)?shift(x.date,-1):x.date;
  if(y.date===date&&(!best||alias>isSubst(x,best,dir)||alias===isSubst(x,best,dir)&&y.dep))best=y;});return best;}
-/* выборка по Ворохте идёт в строку Рахова, по Хусту - в строку Солотвино */
-var SUBST=[[/^рах/i,/^(ворохт)/i],[/^солотв/i,/^(хуст)/i]];
+/* выборка по Ворохте идёт в строку Черновцов (для Кривого Рога), по Рахову - в строку ... и т.д. */
+var SUBST=[[/^рах/i,/^(ворохт)/i],[/^солотв/i,/^(хуст)/i],[/^чернівц/i,/^(ворохт)/i]];
 function substFor(x,dir){var p=line(x),r=p&&SUBST.find(function(s){return s[0].test(p[dir?0:1]);});return r?r[1]:null;}
 function isSubst(x,y,dir){var s=substFor(x,dir);return !!(s&&y&&s.test(ends(y)[dir?0:1]));}
 function far(x,dir){var best=null,sub=substFor(x,dir);if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
