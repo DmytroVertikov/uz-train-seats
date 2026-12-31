@@ -138,13 +138,14 @@ function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return 
 function fullName(x,dir){var p=line(x);if(!p)return null;var ar=CITIES[PAIRS[pair].a].re;if(ar.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
 function same(a,b){a=a.toLowerCase();b=b.toLowerCase();return a.indexOf(b)===0||b.indexOf(a)===0;}
 function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;entries.forEach(function(y){var e=ends(y);if(e.length<2||num(y)!==num(x))return;
- var alias=isSubst(x,y,dir);if(!(same(e[0],p[0])||dir&&alias)||!(same(e[1],p[1])||!dir&&alias))return;
+ var alias=isSubst(x,y,dir);if(!(same(e[0],p[0])||alias&&substEnd(x).i===0)||!(same(e[1],p[1])||alias&&substEnd(x).i===1))return;
  var date=mins(y.dep)!==null&&mins(x.dep)!==null&&mins(y.dep)>mins(x.dep)?shift(x.date,-1):x.date;
  if(y.date===date&&(!best||alias>isSubst(x,best,dir)||alias===isSubst(x,best,dir)&&y.dep))best=y;});if(best)return best;
  var days=twins(x).map(function(y){return y.date;});return entries.find(function(y){var e=ends(y);return !y.dep&&e.length>1&&num(y)===num(x)&&days.indexOf(y.date)>=0&&same(e[0],p[0])&&same(e[1],p[1]);})||null;}
 var SUBST=[[/^рах/i,/^(ворохт)/i],[/^солотв/i,/^(хуст)/i],[/^чернівц/i,/^(ворохт)/i]];
-function substFor(x,dir){var p=line(x),r=p&&SUBST.find(function(s){return s[0].test(p[dir?0:1]);});return r?r[1]:null;}
-function isSubst(x,y,dir){var s=substFor(x,dir);return !!(s&&y&&s.test(ends(y)[dir?0:1]));}
+function substEnd(x){var p=line(x),r=null;if(p)[0,1].forEach(function(i){var f=SUBST.find(function(s){return s[0].test(p[i]);});if(f&&!r)r={re:f[1],i:i};});return r;}
+function substFor(x){var r=substEnd(x);return r?r.re:null;}
+function isSubst(x,y,dir){var s=substFor(x,dir);return !!(s&&y&&s.test(ends(y)[substEnd(x).i]));}
 function far(x,dir){var best=null,sub=substFor(x,dir);var ar=CITIES[PAIRS[pair].a].re;if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
  if(!(dir?ar.test(e[1])&&!other.test(e[0]):ar.test(e[0])&&!other.test(e[1])))return;
  if(sub&&!isSubst(x,y,dir)&&!same(e[dir?0:1],line(x)[dir?0:1]))return;
@@ -190,7 +191,7 @@ function render(){build();var dates=[];lists[way].forEach(function(x){if(dates.i
   '<div class="row head"><div></div>'+names.map(function(n){return '<div>'+n+'</div>';}).join('')+'</div>'+
   '<div class="row"><div class="lbl">'+title+'<small>свободные места</small></div>'+seatCells(x,d,i,0)+'</div>'+
   (name?'<div class="row"><div class="lbl">'+esc(name)+'<small>'+(isSubst(x,f,d)?'по выборке '+esc(ends(f)[d?0:1]):!f&&substFor(x,d)?'по выборке '+(/хуст/i.test(substFor(x,d).source)?'Хуст':'Ворохта'):'свободные места')+'</small></div>'+seatCells(f||{},d,i,1)+'</div>':'')+
-  (gname?'<div class="row"><div class="lbl">'+esc(gname)+'<small>'+(isSubst(x,g,d)?'по выборке '+esc(ends(g)[d?0:1]):'весь маршрут')+'</small></div>'+seatCells(g||{},d,i,2)+'</div>':'')+
+  (gname?'<div class="row"><div class="lbl">'+esc(gname)+'<small>'+(isSubst(x,g,d)?'по выборке '+esc(ends(g)[substEnd(x).i]):'весь маршрут')+'</small></div>'+seatCells(g||{},d,i,2)+'</div>':'')+
   '<div class="row"><div class="lbl">Схема состава<small>вагонов × мест</small></div>'+keys.map(function(t,n){return capCell(x,d,i,t,n);}).join('')+'</div></div><label class="note">Примечание к схеме<textarea rows="2" data-note data-d="'+d+'" data-i="'+i+'">'+esc(note(x))+'</textarea></label><footer>'+result(x,d)+'</footer></article>';}).join('');
   return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('');}
 var view='cards',way=0,day='';setPair(0);
