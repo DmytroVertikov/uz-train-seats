@@ -198,9 +198,23 @@ function render(){build();var dates=[];lists[way].forEach(function(x){if(dates.i
   '<div class="row"><div class="lbl">Схема состава<small>вагонов × мест</small></div>'+keys.map(function(t,n){return capCell(x,d,i,t,n);}).join('')+'</div></div><label class="note">Примечание к схеме<textarea rows="2" data-note data-d="'+d+'" data-i="'+i+'">'+esc((cap[key(x)]||{}).note)+'</textarea></label><footer>'+result(x,d)+'</footer></article>';}).join('');
   return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('');}
 var view='cards',way=0,day='';setPair(0);
-function drawDirs(){var p=PAIRS[pair];$('dirs').innerHTML=p.titles.map(function(t,i){return '<button data-dir="'+(pair*2+i)+'"'+(i===way?' class="primary"':'')+' aria-pressed="'+(i===way)+'">'+esc(t)+'</button>';}).join('');}
+function drawDirs(){
+  var html='';
+  PAIRS.forEach(function(p,pi){
+    p.titles.forEach(function(t,i){
+      var dir=pi*2+i,on=(pi===pair&&i===way);
+      html+='<button data-dir="'+dir+'"'+(on?' class="primary"':'')+' aria-pressed="'+on+'">'+esc(t)+'</button>';
+    });
+  });
+  $('dirs').innerHTML=html;
+}
+$('dirs').addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-dir]');if(!b)return;
+  var d=+b.dataset.dir;
+  pair=Math.floor(d/2);way=d%2;setPair(pair);day='';
+  drawDirs();render();
+});
 document.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
-$('dirs').addEventListener('click',function(ev){var b=ev.target.closest('[data-dir]');if(!b)return;way=+b.dataset.dir%2;setPair(Math.floor(+b.dataset.dir/2));day='';drawDirs();render();});
 function list(get){var out=keys.map(function(k,n){var v=+get(k)||0;return v?'<span'+(n===2?' class="pk"':n===3?' class="gr"':'')+'>'+names[n]+' <b>'+v+'</b></span>':'';}).join('');return out;}
 function places(r){if(!r)return '–';return list(function(k){return r[k];})||'–';}
 function gauge(v){var n=parseInt(String(v).replace(/\D/g,''),10);if(isNaN(n))return '<small>'+(v||'–')+'</small>';
