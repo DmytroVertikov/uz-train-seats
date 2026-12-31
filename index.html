@@ -79,7 +79,7 @@ body:has(.sum){max-width:none}
 <details><summary>Вставить список с booking.uz.gov.ua</summary>
 <textarea id="text" placeholder="Вставьте скопированный список поездов" aria-label="Текст с booking.uz.gov.ua"></textarea><div class="bar"><button class="primary" id="parse">Распознать</button></div>
 </details>
-<nav class="bar dirs"><button data-dir="0" class="primary" aria-pressed="true">Киев - Львов</button><button data-dir="1" aria-pressed="false">Львов - Киев</button><button data-dir="2" aria-pressed="false">Днепр - Львов</button><button data-dir="3" aria-pressed="false">Львов - Днепр</button><button data-dir="4" aria-pressed="false">Одесса - Львов</button><button data-dir="5" aria-pressed="false">Львов - Одесса</button><button data-dir="6" aria-pressed="false">Кривой Рог - Львов</button><button data-dir="7" aria-pressed="false">Львов - Кривой Рог</button><button data-dir="8" aria-pressed="false">Николаев - Львов</button><button data-dir="9" aria-pressed="false">Львов - Николаев</button></nav>
+<nav class="bar dirs" id="dirs"></nav>
 <nav class="bar"><button data-view="cards" class="primary" aria-pressed="true">Карточки</button><button data-view="table" aria-pressed="false">Таблица</button></nav>
 <div class="bar"><nav class="days" id="day" aria-label="Дата"></nav><span id="msg" role="status"></span></div>
 <div class="bar" id="shotBar" hidden><button id="shot" class="primary">Сохранить снимок таблицы</button><label class="chk"><input type="checkbox" id="shotWag" checked> Вагоны на снимке</label></div>
@@ -125,20 +125,31 @@ function changedCategories(oldRow,newRow){return keys.filter(function(k){return 
   
 var CAP='uzTrainCapacityV2',$=function(i){return document.getElementById(i);},entries,cap;
 var names=['Л','К','ЖК','ДК','П','С1','С2','С3'];
-/* города, откуда и куда ездим во Львов; kyiv и dirs относятся к выбранному городу */
+/* города */
 var CITIES=[
   {name:'Киев',re:/^(київ|киев|kyiv)/i},
   {name:'Днепр',re:/^(дніпро|днепр|dnipro)(?![а-яіїєґa-z])/i},
   {name:'Одесса',re:/^(одеса|одесса|odesa|odessa)(?![а-яіїєґa-z])/i},
   {name:'Кривой Рог',re:/^(кр\.?\s*ріг|кр\.?\s*рог|кривий\s+ріг|кривой\s+рог|kryvyi\s+rih|kryvyy\s+rih)/i},
-  {name:'Николаев',re:/^(миколаїв|николаев|mykolaiv|nikolaev)(?![а-яіїєґa-z])/i}
-],city,kyiv,dirs;
-function setCity(n){city=n;kyiv=CITIES[n].re;dirs=[CITIES[n].name+' - Львов','Львов - '+CITIES[n].name];}
+  {name:'Николаев',re:/^(миколаїв|николаев|mykolaiv|nikolaev)(?![а-яіїєґa-z])/i},
+  {name:'Харьков',re:/^(харків|харьков|kharkiv)(?![а-яіїєґa-z])/i}
+];
+/* пары направлений: a - город отправления, b - вторая конечная точка */
+var PAIRS=[
+  {a:0,b:'lviv',titles:['Киев - Львов','Львов - Киев']},
+  {a:1,b:'lviv',titles:['Днепр - Львов','Львов - Днепр']},
+  {a:2,b:'lviv',titles:['Одесса - Львов','Львов - Одесса']},
+  {a:3,b:'lviv',titles:['Кривой Рог - Львов','Львов - Кривой Рог']},
+  {a:4,b:'lviv',titles:['Николаев - Львов','Львов - Николаев']},
+  {a:0,b:'kharkiv',titles:['Киев - Харьков','Харьков - Киев']}
+];
+var pair=0,other=/^(львів|львов|lviv)/i;
+function setPair(n){pair=n;var p=PAIRS[n];other=p.b==='kharkiv'?CITIES[5].re:/^(львів|львов|lviv)/i;dirs=p.titles.slice();}
 var lviv=/^(львів|львов|lviv)/i;
 var MY='uzKyivLvivV1';
 function read(){try{var r=localStorage.getItem(MY)||localStorage.getItem(KEY);entries=r?JSON.parse(r):[];cap=JSON.parse(localStorage.getItem(CAP)||'{}');}catch(e){entries=entries||[];cap=cap||{};}}
-function direct(x){var e=ends(x),r=-1;if(e.length>1)CITIES.forEach(function(c,n){if(c.re.test(e[0])&&lviv.test(e[1]))r=n*2;else if(lviv.test(e[0])&&c.re.test(e[1]))r=n*2+1;});return r;}
-/* убираем прошедшие даты и демонстрационные строки */
+/* direct: 0 - из a в b, 1 - из b в a, иначе -1 */
+function direct(x){var e=ends(x),p=PAIRS[pair],ar=CITIES[p.a].re,br=other,r=-1;if(e.length>1){if(ar.test(e[0])&&br.test(e[1]))r=0;else if(br.test(e[0])&&ar.test(e[1]))r=1;}return r;}
 function purge(){var t=new Date(),today=t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1),yest=y.getFullYear()*10000+(y.getMonth()+1)*100+y.getDate(),n=entries.length;
  entries=entries.filter(function(x){var d=direct(x);return (x.createdAt||x.updatedAt)&&dateOrder(x.date)>=(d>=0?today:yest);});return n-entries.length;}
 function save(){try{localStorage.setItem(MY,JSON.stringify(entries));localStorage.setItem(CAP,JSON.stringify(cap));}catch(e){$('msg').textContent='Браузер не сохранил данные';}}
@@ -149,37 +160,30 @@ function key(x){return [x.date,num(x),String(x.route||'').trim().toLocaleUpperCa
 function mins(t){var p=String(t||'').split(':');return p.length>1?p[0]*60+ +p[1]:null;}
 function dur(x){var a=mins(x.arr),d=mins(x.dep);return a===null||d===null?null:(a-d+1440)%1440;}
 function shift(date,days){var n=dateOrder(date),d=new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100+days);return ('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2);}
-/* та же поездка до конечной (из Киева) или от конечной (в Киев) */
-function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return s.trim();});if(p.length<2)return null;if(city===0&&ROUTE_FIX[num(x)]&&kyiv.test(p[0]))p[1]=ROUTE_FIX[num(x)];if(city===0&&ROUTE_FIX[num(x)]&&kyiv.test(p[1]))p[0]=ROUTE_FIX[num(x)];return p;}
-/* реальные конечные станции там, где booking показывает другую */
 var ROUTE_FIX={'749Д':'Відень Гол','347Л':'Відень Гол'};
-function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return lviv.test(s)||kyiv.test(s)?null:dir?s+' - '+ends(x)[1]:ends(x)[0]+' - '+s;}
-/* полный маршрут проходящего поезда, если он не совпадает со строками выше */
-function fullName(x,dir){var p=line(x);if(!p||kyiv.test(p[dir?1:0])||city===0&&/^(дарни|darny)/i.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
+function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return s.trim();});if(p.length<2)return null;return p;}
+function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return other.test(s)||CITIES[PAIRS[pair].a].re.test(s)?null:dir?s+' - '+ends(x)[1]:ends(x)[0]+' - '+s;}
+function fullName(x,dir){var p=line(x);if(!p)return null;var ar=CITIES[PAIRS[pair].a].re;if(ar.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
 function same(a,b){a=a.toLowerCase();b=b.toLowerCase();return a.indexOf(b)===0||b.indexOf(a)===0;}
 function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;entries.forEach(function(y){var e=ends(y);if(e.length<2||num(y)!==num(x))return;
  var alias=isSubst(x,y,dir);if(!(same(e[0],p[0])||dir&&alias)||!(same(e[1],p[1])||!dir&&alias))return;
  var date=mins(y.dep)!==null&&mins(x.dep)!==null&&mins(y.dep)>mins(x.dep)?shift(x.date,-1):x.date;
  if(y.date===date&&(!best||alias>isSubst(x,best,dir)||alias===isSubst(x,best,dir)&&y.dep))best=y;});return best;}
-/* выборка по Ворохте идёт в строку Черновцов (для Кривого Рога), по Рахову - в строку ... и т.д. */
 var SUBST=[[/^рах/i,/^(ворохт)/i],[/^солотв/i,/^(хуст)/i],[/^чернівц/i,/^(ворохт)/i]];
 function substFor(x,dir){var p=line(x),r=p&&SUBST.find(function(s){return s[0].test(p[dir?0:1]);});return r?r[1]:null;}
 function isSubst(x,y,dir){var s=substFor(x,dir);return !!(s&&y&&s.test(ends(y)[dir?0:1]));}
-function far(x,dir){var best=null,sub=substFor(x,dir);if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
- if(!(dir?kyiv.test(e[1])&&!lviv.test(e[0]):kyiv.test(e[0])&&!lviv.test(e[1])))return;
- if(city===0&&ROUTE_FIX[num(x)]&&!same(e[dir?0:1],ROUTE_FIX[num(x)]))return;
- /* у Рахова и Солотвино другие промежуточные станции не подставляем */
+function far(x,dir){var best=null,sub=substFor(x,dir);var ar=CITIES[PAIRS[pair].a].re;if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
+ if(!(dir?ar.test(e[1])&&!other.test(e[0]):ar.test(e[0])&&!other.test(e[1])))return;
  if(sub&&!isSubst(x,y,dir)&&!same(e[dir?0:1],line(x)[dir?0:1]))return;
  var a=dur(x),b=dur(y),date=x.date;
  if(a!==null&&b!==null){if(b<=a)return;if(dir&&mins(x.dep)-(b-a)<0)date=shift(x.date,-1);}
  if(y.date===date&&(!best||isSubst(x,y,dir)>isSubst(x,best,dir)||isSubst(x,y,dir)===isSubst(x,best,dir)&&b>dur(best)))best=y;});return best;}
 var lists=[[],[]];
-function build(){[0,1].forEach(function(d){var seen={};lists[d]=entries.filter(function(x){var e=ends(x);if(e.length<2||!(d?lviv:kyiv).test(e[0])||!(d?kyiv:lviv).test(e[1])||seen[key(x)])return false;return seen[key(x)]=true;}).sort(function(a,b){return dateOrder(a.date)-dateOrder(b.date)||mins(a.dep)-mins(b.dep);});
+function build(){var ar=CITIES[PAIRS[pair].a].re;[0,1].forEach(function(d){var seen={};lists[d]=entries.filter(function(x){var e=ends(x);if(e.length<2||!(d?other:ar).test(e[0])||!(d?ar:other).test(e[1])||seen[key(x)])return false;return seen[key(x)]=true;}).sort(function(a,b){return dateOrder(a.date)-dateOrder(b.date)||mins(a.dep)-mins(b.dep);});
  lists[d].forEach(function(x){x._far=null;Object.defineProperty(x,'_full',{value:full(x,d),enumerable:false,writable:true,configurable:true});Object.defineProperty(x,'_far',{value:far(x,d),enumerable:false,writable:true,configurable:true});});});}
 function own(x,t){var c=cap[key(x)]||{},f=x._far&&cap[key(x._far)]||{};return c[t]&&c[t].length?c[t]:f[t]&&f[t].length?f[t]:null;}
-/* автоподстановка: только из предыдущей даты этого поезда */
 function scheme(x,d,t){var o=own(x,t);if(o)return {l:o,auto:false};var dates={},p=null,from=null;lists[d].forEach(function(y){if(num(y)===num(x))dates[y.date]=own(y,t);});
- Object.keys(cap).forEach(function(k){var a=k.split('|'),e=ends({route:a[2]});if(a[1]===num(x)&&e.length>1&&(d?lviv:kyiv).test(e[0])&&(d?kyiv:lviv).test(e[1])&&cap[k][t]&&!dates[a[0]])dates[a[0]]=cap[k][t];});
+ Object.keys(cap).forEach(function(k){var a=k.split('|'),e=ends({route:a[2]});if(a[1]===num(x)&&e.length>1&&(d?other:CITIES[PAIRS[pair].a].re).test(e[0])&&(d?CITIES[PAIRS[pair].a].re:other).test(e[1])&&cap[k][t]&&!dates[a[0]])dates[a[0]]=cap[k][t];});
  Object.keys(dates).forEach(function(v){if(dateOrder(v)<dateOrder(x.date)&&(!from||dateOrder(v)>dateOrder(from)))from=v;});p=from&&dates[from];return p?{l:p,auto:true,from:from}:{l:[],auto:false};}
 function seatCells(x,d,i,which){return keys.map(function(k,n){return '<div><input class="n" inputmode="numeric" placeholder="–" data-seat="'+k+'" data-d="'+d+'" data-i="'+i+'" data-w="'+which+'" value="'+esc(+x[k]?x[k]:'')+'" aria-label="'+names[n]+'"></div>';}).join('');}
 function free(x){return keys.reduce(function(n,k){return n+(+x[k]||0);},0);}
@@ -203,8 +207,9 @@ function render(){build();var dates=[];lists[way].forEach(function(x){if(dates.i
   (gname?'<div class="row"><div class="lbl">'+esc(gname)+'<small>'+(isSubst(x,g,d)?'по выборке '+esc(ends(g)[d?0:1]):'весь маршрут')+'</small></div>'+seatCells(g||{},d,i,2)+'</div>':'')+
   '<div class="row"><div class="lbl">Схема состава<small>вагонов × мест</small></div>'+keys.map(function(t,n){return capCell(x,d,i,t,n);}).join('')+'</div></div><label class="note">Примечание к схеме<textarea rows="2" data-note data-d="'+d+'" data-i="'+i+'">'+esc((cap[key(x)]||{}).note)+'</textarea></label><footer>'+result(x,d)+'</footer></article>';}).join('');
   return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('');}
-var view='cards',way=0,day='';setCity(0);
-document.querySelectorAll('[data-dir]').forEach(function(b){b.onclick=function(){way=+b.dataset.dir%2;setCity(+b.dataset.dir>>1);day='';document.querySelectorAll('[data-dir]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
+var view='cards',way=0,day='';setPair(0);
+function drawDirs(){var p=PAIRS[pair];$('dirs').innerHTML=p.titles.map(function(t,i){return '<button data-dir="'+(pair*2+i)+'"'+(i===way?' class="primary"':'')+' aria-pressed="'+(i===way)+'">'+esc(t)+'</button>';}).join('');}
+document.querySelectorAll('#dirs [data-dir]').forEach(function(b){b.onclick=function(){way=+b.dataset.dir%2;setPair(Math.floor(+b.dataset.dir/2));day='';document.querySelectorAll('#dirs [data-dir]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
 document.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
 /* сводная таблица */
 function list(get){var out=keys.map(function(k,n){var v=+get(k)||0;return v?'<span'+(n===2?' class="pk"':n===3?' class="gr"':'')+'>'+names[n]+' <b>'+v+'</b></span>':'';}).join('');return out;}
@@ -220,9 +225,7 @@ function table(sel){return dirs.map(function(title,d){if(d!==way)return '';var r
 /* снимок таблицы в PNG: заголовок с датой и направлением + таблица целиком */
 try{$('shotWag').checked=localStorage.getItem('uzShotWag')!=='0';}catch(e){}
 $('shotWag').onchange=function(){try{localStorage.setItem('uzShotWag',this.checked?'1':'0');}catch(e){}};
-
-/* --- нарезка строго по строкам таблицы --- */
-var ROWS_PER_SHOT=15; /* максимум строк поездов в одной части */
+var ROWS_PER_SHOT=15;
 function saveCanvas(canvas,name){
   return new Promise(function(resolve){
     canvas.toBlob(function(blob){
@@ -275,7 +278,6 @@ $('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
  else{var x=lists[ds.d][ds.i],now=new Date().toLocaleString('ru-RU');
   var r=ds.w==='2'?x._full:ds.w==='1'?x._far:x;if(!r){r={date:x.date,number:x.number,dep:'',arr:'',route:ds.w==='2'?fullName(x,+ds.d):farName(x,+ds.d),createdAt:now};keys.forEach(function(k){r[k]='';});entries.push(r);}var next=Object.assign({},r);next[ds.seat]=el.value.replace(/\D/g,'');if(next[ds.seat]!==String(r[ds.seat]||'')){addHistory(r,next,[ds.seat],now);r[ds.seat]=next[ds.seat];r.updatedAt=now;}
   save();}
- /* перерисовка после перехода фокуса, чтобы Tab не сбрасывался */
  setTimeout(function(){var all=function(){return Array.from($('out').querySelectorAll('input,button'));},n=all().indexOf(document.activeElement),y=scrollY;render();if(n>=0&&all()[n])all()[n].focus();scrollTo(scrollX,y);},0);});
 $('out').addEventListener('click',function(ev){var b=ev.target,td=b.closest('.cell');if('plus' in b.dataset){b.insertAdjacentHTML('beforebegin','<div class="line"><input class="cap" inputmode="numeric" aria-label="Вагонов">×<input class="cap" inputmode="numeric" aria-label="Мест в вагоне"></div>');}else if('ok' in b.dataset){writeCap(td);render();}});
 function put(row){var old=entries.find(function(y){return y.date===row.date&&num(y)===num(row)&&ends(y).join().toUpperCase()===ends(row).join().toUpperCase();});var now=new Date().toLocaleString('ru-RU');
@@ -284,15 +286,13 @@ function put(row){var old=entries.find(function(y){return y.date===row.date&&num
 $('parse').onclick=function(){var r=parseBooking($('text').value.replace(/^[ \t]*[*•][ \t]*/gm,'')),gone=0;if(r.rows.length){
  if(r.rows.length===r.total){var fresh={};r.rows.forEach(function(w){var d=direct(w);if(d>=0)(fresh[w.date+'|'+d]||(fresh[w.date+'|'+d]={}))[num(w)]=1;});
   var n=entries.length;entries=entries.filter(function(x){var set=fresh[x.date+'|'+direct(x)];return !set||set[num(x)];});gone=n-entries.length;}
- r.rows.forEach(put);gone+=purge();save();var got=r.rows.map(direct).filter(function(d){return d>=0;});if(got.length&&got.indexOf(city*2+way)<0)document.querySelector('[data-dir="'+got[0]+'"]').click();else render();$('text').value='';}
+ r.rows.forEach(put);gone+=purge();save();
+ var got=r.rows.map(function(x){var e=ends(x);for(var i=0;i<PAIRS.length;i++){var ar=CITIES[PAIRS[i].a].re,br=PAIRS[i].b==='kharkiv'?CITIES[5].re:/^(львів|львов|lviv)/i;if(ar.test(e[0])&&br.test(e[1]))return i*2;if(br.test(e[0])&&ar.test(e[1]))return i*2+1;}return -1;}).filter(function(d){return d>=0;});
+ if(got.length){pair=Math.floor(got[0]/2);way=got[0]%2;setPair(pair);drawDirs();}
+ render();$('text').value='';}
  $('msg').textContent='Распознано поездов: '+r.rows.length+' из '+r.total+(gone?' · убрано неактуальных: '+gone:'');};
 $('day').onclick=function(ev){var b=ev.target.closest('[data-day]');if(!b)return;day=b.dataset.day;render();$('day').querySelector('[aria-pressed="true"]').focus();};
 window.addEventListener('storage',function(){read();render();});
-read();
-/* один раз переносим поезда со старой днепровской страницы */
-try{var old=localStorage.getItem('uzDniproLvivV1');if(old){entries=entries.concat(JSON.parse(old));localStorage.setItem(MY,JSON.stringify(entries));localStorage.removeItem('uzDniproLvivV1');}}catch(e){}
-/* убираем нули, проставленные раньше поездам без мест */
-entries.forEach(function(x){if(keys.every(function(k){return x[k]==='0';}))keys.forEach(function(k){x[k]='';});});save();
-if(purge())save();render();
+read();drawDirs();render();
 })();
 </script></body></html>
