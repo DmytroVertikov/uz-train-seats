@@ -27,7 +27,6 @@ header button{margin-left:auto;padding:5px 10px;font-size:12px}
 .mini{font-size:12px;padding:1px 8px;background:none}
 footer{display:flex;flex-wrap:wrap;gap:8px 28px;padding:12px 18px;background:var(--soft)}
 .m{flex:1 1 200px}.m em{float:right;font-style:normal;font-weight:700}.track{clear:both;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.track i{display:block;height:100%;background:var(--ok)}
-/* женские (ЖК) и детские (ДК) */
 :root{--pink:#fbd5e6;--green:#d3f0d6}
 @media(prefers-color-scheme:dark){:root{--pink:#56243c;--green:#1f4a2c}}
 .row>div:nth-child(4){background:var(--pink);border-radius:12px}.row>div:nth-child(5){background:var(--green);border-radius:12px}
@@ -55,22 +54,18 @@ body:has(.sum){max-width:none}
 .sum.shot{position:absolute;left:-10000px;top:0;width:max-content;max-width:none;overflow:visible;padding:16px;border-radius:0;background:var(--bg)}.shot h2{margin:0 0 12px}.shot table{background:var(--card)}
 .bar[hidden]{display:none}.chk{display:inline-flex;align-items:center;gap:6px;align-self:center}
 .shot tbody th{width:120px;max-width:140px;white-space:normal}.shot th small{font-size:12px}.shot .pl{width:105px}
-/* --- сводная таблица: места в одну строку, шире и ниже --- */
 .sum table{width:auto}
 .sum th,.sum td{white-space:nowrap}
 .sum td.pl-cell{white-space:nowrap}
 .sum td .pl{width:auto;max-width:none;display:flex;flex-wrap:nowrap;gap:8px;align-items:center}
 .sum td .pl span{display:inline-flex;align-items:baseline;gap:4px;margin:0;padding:0 5px;border-radius:5px;white-space:nowrap;font-size:18px;font-weight:600;line-height:1.3}
 .sum td .pl span b{font-size:20px;font-weight:700}
-/* первый столбец: максимум две строки */
 .sum tbody th{width:auto;max-width:none;white-space:nowrap;line-height:1.25;text-align:left}
 .sum tbody th small{display:block;white-space:nowrap}
-/* на снимке — те же правила */
 .shot .pl{width:auto;max-width:none}
 .shot td .pl{display:flex;flex-wrap:nowrap;gap:8px}
 .shot td .pl span{white-space:nowrap}
 .shot tbody th{width:auto;max-width:none;white-space:nowrap}
-/* --- маршрут и время: крупно и чёрным --- */
 .shot tbody td.route-cell,.sum tbody td.route-cell{font-size:18px;font-weight:700;color:var(--ink);white-space:normal;line-height:1.2;min-width:160px}
 .shot tbody td.time-cell,.sum tbody td.time-cell{font-size:18px;font-weight:700;color:var(--ink);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .shot tbody td.time-cell small{display:block;color:var(--mut);font-weight:500;font-size:13px}
@@ -123,9 +118,8 @@ function categoryOf(line){var s=String(line||'').toLocaleLowerCase('uk').replace
 function changedCategories(oldRow,newRow){return keys.filter(function(k){return String(oldRow[k]||'')!==String(newRow[k]||'');});}
   function addHistory(current,incoming,changed,now){if(!Array.isArray(current.history))current.history=[];current.history.push({at:now,values:keys.reduce(function(obj,k){obj[k]=current[k]||'';return obj;},{}),changes:changed.reduce(function(obj,k){obj[k]={from:current[k]||'',to:incoming[k]||''};return obj;},{})});}
   
-var CAP='uzTrainCapacityV2',$=function(i){return document.getElementById(i);},entries,cap;
+var CAP='uzTrainCapacityV2',$=function(i){return document.getElementById(i);},entries,cap,dirs=[];
 var names=['Л','К','ЖК','ДК','П','С1','С2','С3'];
-/* города */
 var CITIES=[
   {name:'Киев',re:/^(київ|киев|kyiv)/i},
   {name:'Днепр',re:/^(дніпро|днепр|dnipro)(?![а-яіїєґa-z])/i},
@@ -134,7 +128,6 @@ var CITIES=[
   {name:'Николаев',re:/^(миколаїв|николаев|mykolaiv|nikolaev)(?![а-яіїєґa-z])/i},
   {name:'Харьков',re:/^(харків|харьков|kharkiv)(?![а-яіїєґa-z])/i}
 ];
-/* пары направлений: a - город отправления, b - вторая конечная точка */
 var PAIRS=[
   {a:0,b:'lviv',titles:['Киев - Львов','Львов - Киев']},
   {a:1,b:'lviv',titles:['Днепр - Львов','Львов - Днепр']},
@@ -148,7 +141,6 @@ function setPair(n){pair=n;var p=PAIRS[n];other=p.b==='kharkiv'?CITIES[5].re:/^(
 var lviv=/^(львів|львов|lviv)/i;
 var MY='uzKyivLvivV1';
 function read(){try{var r=localStorage.getItem(MY)||localStorage.getItem(KEY);entries=r?JSON.parse(r):[];cap=JSON.parse(localStorage.getItem(CAP)||'{}');}catch(e){entries=entries||[];cap=cap||{};}}
-/* direct: 0 - из a в b, 1 - из b в a, иначе -1 */
 function direct(x){var e=ends(x),p=PAIRS[pair],ar=CITIES[p.a].re,br=other,r=-1;if(e.length>1){if(ar.test(e[0])&&br.test(e[1]))r=0;else if(br.test(e[0])&&ar.test(e[1]))r=1;}return r;}
 function purge(){var t=new Date(),today=t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1),yest=y.getFullYear()*10000+(y.getMonth()+1)*100+y.getDate(),n=entries.length;
  entries=entries.filter(function(x){var d=direct(x);return (x.createdAt||x.updatedAt)&&dateOrder(x.date)>=(d>=0?today:yest);});return n-entries.length;}
@@ -191,108 +183,4 @@ function result(x,d){var total=0,auto=false,by={};keys.forEach(function(t){var s
  if(!total)return '<span class="m"><small>Введите вагоны и места, чтобы увидеть населённость</small></span>';
  function meter(r,label){var bad=keys.some(function(k){return +r[k]>by[k];}),v=Math.round((total-free(r))/total*100);return '<div class="m">'+esc(label)+'<em>'+(bad?'проверьте схему':(auto?'≈ ':'')+v+'%')+'</em><div class="track"><i style="width:'+(bad?0:v)+'%"></i></div><small>свободно '+free(r)+' из '+total+'</small></div>';}
  return meter(x,dirs[d])+extra(x._far,farName(x,d))+extra(x._full,fullName(x,d));
- function extra(r,name){return r?meter(r,isSubst(x,r,d)?name:ends(r).join(' - ')):name?'<div class="m">'+esc(name)+'<em>—</em><div class="track"></div><small>нет данных о местах: вставьте поиск по этому маршруту</small></div>':'';}}
-function capCell(x,d,i,t,n){var s=scheme(x,d,t),lines=s.l.length?s.l:[{w:'',p:''}];
- return '<div class="cell'+(s.auto?' auto':'')+'"'+(s.auto?' title="Из '+esc(s.from)+', не подтверждено"':'')+' data-d="'+d+'" data-i="'+i+'" data-t="'+t+'">'+lines.map(function(l){return '<div class="line"><input class="cap" inputmode="numeric" value="'+esc(l.w)+'" aria-label="'+names[n]+': вагонов">×<input class="cap" inputmode="numeric" value="'+esc(l.p)+'" aria-label="'+names[n]+': мест в вагоне"></div>';}).join('')+'<button class="mini" data-plus title="Вагоны другой вместимости">+</button>'+(s.auto?' <button class="mini" data-ok title="Подтвердить">✓</button>':'')+'</div>';}
-function render(){build();var dates=[];lists[way].forEach(function(x){if(dates.indexOf(x.date)<0)dates.push(x.date);});dates.sort(function(a,b){return dateOrder(a)-dateOrder(b);});
- if(dates.indexOf(day)<0)day='';var sel=day;
- $('day').innerHTML=[''].concat(dates).map(function(v){return '<button data-day="'+esc(v)+'"'+(v===sel?' class="primary"':'')+' aria-pressed="'+(v===sel)+'">'+esc(v||'Все даты')+'</button>';}).join('');
- $('shotBar').hidden=view!=='table';
- if(view==='table'){$('out').innerHTML=table(sel);return;}
- $('out').innerHTML=dirs.map(function(title,d){if(d!==way)return '';var body=lists[d].map(function(x,i){if(sel&&x.date!==sel)return '';var f=x._far,name=isSubst(x,f,d)?farName(x,d):f?ends(f).join(' - '):farName(x,d),g=x._full,gname=fullName(x,d);
-  return '<article><header><b>'+esc(x.number)+'</b><strong>'+esc(x.dep||'--:--')+' – '+esc(x.arr||'--:--')+'</strong><span>'+esc(x.date)+'</span>'+(line(x)?'<span>поезд '+esc(line(x).join(' → '))+'</span>':'')+'</header><div class="scroll">'+
-  '<div class="row head"><div></div>'+names.map(function(n){return '<div>'+n+'</div>';}).join('')+'</div>'+
-  '<div class="row"><div class="lbl">'+title+'<small>свободные места</small></div>'+seatCells(x,d,i,0)+'</div>'+
-  (name?'<div class="row"><div class="lbl">'+esc(name)+'<small>'+(isSubst(x,f,d)?'по выборке '+esc(ends(f)[d?0:1]):!f&&substFor(x,d)?'по выборке '+(/хуст/i.test(substFor(x,d).source)?'Хуст':'Ворохта'):'свободные места')+'</small></div>'+seatCells(f||{},d,i,1)+'</div>':'')+
-  (gname?'<div class="row"><div class="lbl">'+esc(gname)+'<small>'+(isSubst(x,g,d)?'по выборке '+esc(ends(g)[d?0:1]):'весь маршрут')+'</small></div>'+seatCells(g||{},d,i,2)+'</div>':'')+
-  '<div class="row"><div class="lbl">Схема состава<small>вагонов × мест</small></div>'+keys.map(function(t,n){return capCell(x,d,i,t,n);}).join('')+'</div></div><label class="note">Примечание к схеме<textarea rows="2" data-note data-d="'+d+'" data-i="'+i+'">'+esc((cap[key(x)]||{}).note)+'</textarea></label><footer>'+result(x,d)+'</footer></article>';}).join('');
-  return '<h2>'+title+'</h2>'+(body||'<p>Поездов нет. Вставьте список.</p>');}).join('');}
-var view='cards',way=0,day='';setPair(0);
-function drawDirs(){var p=PAIRS[pair];$('dirs').innerHTML=p.titles.map(function(t,i){return '<button data-dir="'+(pair*2+i)+'"'+(i===way?' class="primary"':'')+' aria-pressed="'+(i===way)+'">'+esc(t)+'</button>';}).join('');}
-document.querySelectorAll('#dirs [data-dir]').forEach(function(b){b.onclick=function(){way=+b.dataset.dir%2;setPair(Math.floor(+b.dataset.dir/2));day='';document.querySelectorAll('#dirs [data-dir]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
-document.querySelectorAll('[data-view]').forEach(function(b){b.onclick=function(){view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(function(o){o.className=o===b?'primary':'';o.setAttribute('aria-pressed',o===b);});render();};});
-/* сводная таблица */
-function list(get){var out=keys.map(function(k,n){var v=+get(k)||0;return v?'<span'+(n===2?' class="pk"':n===3?' class="gr"':'')+'>'+names[n]+' <b>'+v+'</b></span>':'';}).join('');return out;}
-function places(r){if(!r)return '–';return list(function(k){return r[k];})||'–';}
-function gauge(v){var n=parseInt(String(v).replace(/\D/g,''),10);if(isNaN(n))return '<small>'+(v||'–')+'</small>';
- var c=n>=75?'hi':n>=40?'mid':'lo';return '<div class="g '+c+'"><b>'+(v.charAt(0)==='≈'?'<i>≈</i>':'')+n+'<i>%</i></b><u><s style="width:'+Math.min(n,100)+'%"></s></u></div>';}
-function table(sel){return dirs.map(function(title,d){if(d!==way)return '';var rows=lists[d].map(function(x,i){if(sel&&x.date!==sel)return '';
-  var fn=fullName(x,d),r=fn?x._full:x._far,name=fn||(r&&!isSubst(x,r,d)?ends(r).join(' - '):farName(x,d))||'';
-  var total=0,auto=false,by={},wag={},all=0;keys.forEach(function(t){var s=scheme(x,d,t);by[t]=0;wag[t]=0;s.l.forEach(function(l){by[t]+=(+l.w||0)*(+l.p||0);wag[t]+=+l.w||0;});total+=by[t];all+=wag[t];if(s.auto)auto=true;});
-  function pct(y){if(!y)return '';if(!free(y))return '100%';if(!total)return '';if(keys.some(function(k){return +y[k]>by[k];}))return 'проверьте схему';return (auto?'≈ ':'')+Math.round((total-free(y))/total*100)+'%';}
-  return '<tr><th>'+esc(x.number)+'<small>'+esc(x.date)+'</small></th><td class="time-cell">'+esc(x.dep||'--:--')+'<small>'+esc(x.arr||'--:--')+'</small></td><td class="route-cell">'+esc(name||ends(x).join(' - '))+'</td><td class="pl-cell"><div class="pl">'+places(x)+'</div></td><td class="pl-cell"><div class="pl">'+(name?places(r):'–')+'</div></td>'+keys.map(function(k,n){return '<td class="w'+(wag[k]&&n===2?' pk':wag[k]&&n===3?' gr':'')+'">'+(wag[k]||'')+'</td>';}).join('')+'<td class="w tot">'+(all||'–')+'</td><td class="oc">'+gauge((name&&pct(r))||pct(x))+'</td></tr>';}).join('');
- return '<h2>'+title+'</h2>'+(rows?'<div class="sum"><table><thead><tr><th rowspan="2">Поезд</th><th rowspan="2">Отпр.<br>Приб.</th><th rowspan="2">Маршрут</th><th rowspan="2">Места:<br>'+title+'</th><th rowspan="2">До конечной /<br>весь маршрут</th><th colspan="'+(names.length+1)+'" class="w">Вагоны</th><th rowspan="2">Населённость</th></tr><tr>'+names.map(function(n){return '<th class="w">'+n+'</th>';}).join('')+'<th class="w tot">Всего</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>Поездов нет.</p>');}).join('');}
-/* снимок таблицы в PNG: заголовок с датой и направлением + таблица целиком */
-try{$('shotWag').checked=localStorage.getItem('uzShotWag')!=='0';}catch(e){}
-$('shotWag').onchange=function(){try{localStorage.setItem('uzShotWag',this.checked?'1':'0');}catch(e){}};
-var ROWS_PER_SHOT=15;
-function saveCanvas(canvas,name){
-  return new Promise(function(resolve){
-    canvas.toBlob(function(blob){
-      var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
-      setTimeout(function(){URL.revokeObjectURL(a.href);},1500);resolve();
-    });
-  });
-}
-function shotTable(src,title,base,msg){
-  var allRows=Array.prototype.slice.call(src.tBodies[0].rows);
-  if(!allRows.length){msg.textContent='В таблице нет поездов';return Promise.resolve();}
-  var groups=[];
-  for(var i=0;i<allRows.length;i+=ROWS_PER_SHOT)groups.push(allRows.slice(i,i+ROWS_PER_SHOT));
-  var total=groups.length;
-  msg.textContent='Готовлю часть 1 из '+total+'…';
-  return groups.reduce(function(p,group,gi){
-    return p.then(function(){
-      var box=document.createElement('div');
-      box.className='sum shot';
-      box.innerHTML='<h2>'+esc(title)+'</h2>';
-      var tbl=src.cloneNode(true);
-      var tb=tbl.tBodies[0];
-      while(tb.firstChild)tb.removeChild(tb.firstChild);
-      group.forEach(function(r){tb.appendChild(r.cloneNode(true));});
-      box.appendChild(tbl);
-      document.body.appendChild(box);
-      msg.textContent='Готовлю часть '+(gi+1)+' из '+total+'…';
-      return html2canvas(box,{scale:2,backgroundColor:getComputedStyle(document.body).backgroundColor,windowWidth:box.scrollWidth+40}).then(function(c){
-        var suffix=total>1?'_'+(gi+1)+'из'+total:'';
-        return saveCanvas(c,base+suffix+'.png');
-      }).then(function(){box.remove();});
-    });
-  },Promise.resolve()).then(function(){msg.textContent='Сохранено частей: '+total;});
-}
-$('shot').onclick=function(){var src=$('out').querySelector('.sum table'),msg=$('msg');
- if(!src){msg.textContent='В таблице нет поездов';return;}
- if(!window.html2canvas){msg.textContent='Для снимка нужен интернет: обновите страницу';return;}
- var dates=[];lists[way].forEach(function(x){if((!day||x.date===day)&&dates.indexOf(x.date)<0)dates.push(x.date);});
- if(dates.length!==1){msg.textContent='Выберите дату для снимка';return;}
- var date=dates[0],title=date+' · '+dirs[way];
- var copy=src.cloneNode(true);
- if(!$('shotWag').checked){Array.prototype.forEach.call(copy.querySelectorAll('.w'),function(c){c.remove();});var sub=copy.tHead.rows[1];if(sub)sub.remove();}
- var base=title.replace(' · ','_').replace(/ - /g,'-');
- shotTable(copy,title,base,msg);
-};
-function writeCap(td){var x=lists[td.dataset.d][td.dataset.i],c=cap[key(x)]||(cap[key(x)]={});c[td.dataset.t]=Array.prototype.map.call(td.querySelectorAll('.line'),function(l){var a=l.querySelectorAll('input');return {w:a[0].value.replace(/\D/g,''),p:a[1].value.replace(/\D/g,'')};}).filter(function(l){return l.w||l.p;});save();}
-$('out').addEventListener('change',function(ev){var el=ev.target,ds=el.dataset;
- if('note' in ds){var k=key(lists[ds.d][ds.i]);(cap[k]||(cap[k]={})).note=el.value;save();return;}
- if(el.className==='cap'){writeCap(el.closest('.cell'));}
- else{var x=lists[ds.d][ds.i],now=new Date().toLocaleString('ru-RU');
-  var r=ds.w==='2'?x._full:ds.w==='1'?x._far:x;if(!r){r={date:x.date,number:x.number,dep:'',arr:'',route:ds.w==='2'?fullName(x,+ds.d):farName(x,+ds.d),createdAt:now};keys.forEach(function(k){r[k]='';});entries.push(r);}var next=Object.assign({},r);next[ds.seat]=el.value.replace(/\D/g,'');if(next[ds.seat]!==String(r[ds.seat]||'')){addHistory(r,next,[ds.seat],now);r[ds.seat]=next[ds.seat];r.updatedAt=now;}
-  save();}
- setTimeout(function(){var all=function(){return Array.from($('out').querySelectorAll('input,button'));},n=all().indexOf(document.activeElement),y=scrollY;render();if(n>=0&&all()[n])all()[n].focus();scrollTo(scrollX,y);},0);});
-$('out').addEventListener('click',function(ev){var b=ev.target,td=b.closest('.cell');if('plus' in b.dataset){b.insertAdjacentHTML('beforebegin','<div class="line"><input class="cap" inputmode="numeric" aria-label="Вагонов">×<input class="cap" inputmode="numeric" aria-label="Мест в вагоне"></div>');}else if('ok' in b.dataset){writeCap(td);render();}});
-function put(row){var old=entries.find(function(y){return y.date===row.date&&num(y)===num(row)&&ends(y).join().toUpperCase()===ends(row).join().toUpperCase();});var now=new Date().toLocaleString('ru-RU');
- if(!old){row.createdAt=now;entries.push(row);return;}
- var ch=changedCategories(old,row);if(ch.length)addHistory(old,row,ch,now);keys.concat('dep','arr').forEach(function(k){old[k]=row[k];});if(row.line)old.line=row.line;old.updatedAt=now;}
-$('parse').onclick=function(){var r=parseBooking($('text').value.replace(/^[ \t]*[*•][ \t]*/gm,'')),gone=0;if(r.rows.length){
- if(r.rows.length===r.total){var fresh={};r.rows.forEach(function(w){var d=direct(w);if(d>=0)(fresh[w.date+'|'+d]||(fresh[w.date+'|'+d]={}))[num(w)]=1;});
-  var n=entries.length;entries=entries.filter(function(x){var set=fresh[x.date+'|'+direct(x)];return !set||set[num(x)];});gone=n-entries.length;}
- r.rows.forEach(put);gone+=purge();save();
- var got=r.rows.map(function(x){var e=ends(x);for(var i=0;i<PAIRS.length;i++){var ar=CITIES[PAIRS[i].a].re,br=PAIRS[i].b==='kharkiv'?CITIES[5].re:/^(львів|львов|lviv)/i;if(ar.test(e[0])&&br.test(e[1]))return i*2;if(br.test(e[0])&&ar.test(e[1]))return i*2+1;}return -1;}).filter(function(d){return d>=0;});
- if(got.length){pair=Math.floor(got[0]/2);way=got[0]%2;setPair(pair);drawDirs();}
- render();$('text').value='';}
- $('msg').textContent='Распознано поездов: '+r.rows.length+' из '+r.total+(gone?' · убрано неактуальных: '+gone:'');};
-$('day').onclick=function(ev){var b=ev.target.closest('[data-day]');if(!b)return;day=b.dataset.day;render();$('day').querySelector('[aria-pressed="true"]').focus();};
-window.addEventListener('storage',function(){read();render();});
-read();drawDirs();render();
-})();
-</script></body></html>
+ function extra(r,name){return r?meter(r,isSubst(x,r,d)?name:ends(r).join(' - ')):name?'<div class="m">'+esc(name)+'<em>—</em><div class="track"></
