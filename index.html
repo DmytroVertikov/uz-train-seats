@@ -13,7 +13,7 @@ h1{margin:0 0 16px;font-size:30px;letter-spacing:-.02em}h2{font-size:19px;margin
 details{background:var(--card);border-radius:16px;padding:14px 18px}summary{cursor:pointer;font-weight:600;color:var(--acc)}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px}textarea{width:100%;min-height:110px;margin-top:12px}
 .f{display:grid;gap:4px;flex:1 1 110px;font-size:12px;color:var(--mut)}.f>*{font-size:14px;color:var(--ink);width:100%}
-article{background:var(--card);border-radius:18px;margin-bottom:16px;overflow:hidden;box-shadow:0 6px 24px -16px #13203366}
+article{background:var(--card);border-radius:18px;margin-bottom:16px;overflow:hidden;box-shadow:0 6px 24px -16px #13203366;content-visibility:auto;contain-intrinsic-size:auto 420px}
 header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
 header b{font-size:20px;background:var(--acc);color:var(--on);border-radius:10px;padding:3px 12px}header strong{font-size:18px}header span{color:var(--mut)}
 header button{margin-left:auto;padding:5px 10px;font-size:12px}
@@ -79,7 +79,7 @@ body:has(.sum){max-width:none}
 <div class="bar"><nav class="days" id="day" aria-label="Дата"></nav><span id="msg" role="status"></span></div>
 <div class="bar" id="shotBar" hidden><button id="shot" class="primary">Сохранить снимок таблицы</button><label class="chk"><input type="checkbox" id="shotWag" checked> Вагоны на снимке</label></div>
 <div id="out"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" async></script>
 <script>
 (function(){
 'use strict';
@@ -96,7 +96,7 @@ function categoryOf(line){var s=String(line||'').toLocaleLowerCase('uk').replace
   function parseBooking(text){var lines=String(text||'').replace(/\u00a0/g,' ').split(/\r?\n/).map(function(x){return x.trim().replace(/^[*•]\s*/,'');}).filter(Boolean),starts=[],numberRe=/^\d{3}[A-ZА-ЯІЇЄҐ]{1,2}$/i;for(var i=0;i<lines.length;i++){if(numberRe.test(lines[i]))starts.push(i);}var found=[];starts.forEach(function(start,index){var part=lines.slice(start,index+1<starts.length?starts[index+1]:lines.length),joined=part.join(' '),number=part[0].toUpperCase(),dep=(joined.match(/Час\s*відправлення\s*:?\s*(\d{1,2}:\d{2})/iu)||[])[1]||'',arr=(joined.match(/Час\s*прибуття\s*:?\s*(\d{1,2}:\d{2})/iu)||[])[1]||'',date=dateFromBlock(joined),from=labeledValue(part,'Станція\\s+відправлення'),to=labeledValue(part,'Станція\\s+прибуття');var arrow=part.filter(function(x){return /→|->/.test(x);})[0]||'',arrowParts=arrow.split(/→|->/);if(!from&&arrowParts.length>1)from=arrowParts[0].trim();if(!to&&arrowParts.length>1)to=arrowParts[1].trim();if(!date||!dep||!arr||!from||!to)return;var x={date:date,number:number,dep:dep.padStart(5,'0'),arr:arr.padStart(5,'0'),route:from+' - '+to,line:arrow};Object.assign(x,seatsFromBlock(part));found.push(x);});return {rows:found,total:starts.length};}
   
 function changedCategories(oldRow,newRow){return keys.filter(function(k){return String(oldRow[k]||'')!==String(newRow[k]||'');});}
-  function addHistory(current,incoming,changed,now){if(!Array.isArray(current.history))current.history=[];current.history.push({at:now,values:keys.reduce(function(obj,k){obj[k]=current[k]||'';return obj;},{}),changes:changed.reduce(function(obj,k){obj[k]={from:current[k]||'',to:incoming[k]||''};return obj;},{})});}
+  function addHistory(current,incoming,changed,now){if(!Array.isArray(current.history))current.history=[];if(current.history.length>19)current.history=current.history.slice(-19);current.history.push({at:now,values:keys.reduce(function(obj,k){obj[k]=current[k]||'';return obj;},{}),changes:changed.reduce(function(obj,k){obj[k]={from:current[k]||'',to:incoming[k]||''};return obj;},{})});}
   
 var CAP='uzTrainCapacityV2',$=function(i){return document.getElementById(i);},entries,cap,dirs=[];
 var names=['Л','К','ЖК','ДК','П','С1','С2','С3'];
@@ -119,14 +119,18 @@ var PAIRS=[
 var pair=0,other=/^(львів|львов|lviv)/i;
 function setPair(n){pair=n;var p=PAIRS[n];other=p.b==='kharkiv'?CITIES[5].re:/^(львів|львов|lviv)/i;dirs=p.titles.slice();}
 var MY='uzKyivLvivV1';
-function read(){try{var r=localStorage.getItem(MY)||localStorage.getItem(KEY);entries=r?JSON.parse(r):[];cap=JSON.parse(localStorage.getItem(CAP)||'{}');}catch(e){entries=entries||[];cap=cap||{};}mergeManual();}
+var memo,endsMemo={};
+function reset(){memo={num:null,cap:null,twins:new Map()};}
+function byNum(n){if(!memo.num){memo.num={};entries.forEach(function(y){var k=num(y);(memo.num[k]||(memo.num[k]=[])).push(y);});}return memo.num[n]||[];}
+function capKeys(n){if(!memo.cap){memo.cap={};Object.keys(cap).forEach(function(k){var m=k.split('|')[1];(memo.cap[m]||(memo.cap[m]=[])).push(k);});}return memo.cap[n]||[];}
+function read(){try{var r=localStorage.getItem(MY)||localStorage.getItem(KEY);entries=r?JSON.parse(r):[];cap=JSON.parse(localStorage.getItem(CAP)||'{}');}catch(e){entries=entries||[];cap=cap||{};}mergeManual();reset();}
 function mergeManual(){var first={};entries=entries.filter(function(x){if(x.dep)return true;var k=key(x),f=first[k];if(!f){first[k]=x;return true;}keys.forEach(function(t){if(x[t])f[t]=x[t];});return false;});}
 function direct(x){var e=ends(x),p=PAIRS[pair],ar=CITIES[p.a].re,br=other,r=-1;if(e.length>1){if(ar.test(e[0])&&br.test(e[1]))r=0;else if(br.test(e[0])&&ar.test(e[1]))r=1;}return r;}
 function purge(){var t=new Date(),today=t.getFullYear()*10000+(t.getMonth()+1)*100+t.getDate(),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1),yest=y.getFullYear()*10000+(y.getMonth()+1)*100+y.getDate(),n=entries.length;
  entries=entries.filter(function(x){var d=direct(x);return (x.createdAt||x.updatedAt)&&dateOrder(x.date)>=(d>=0?today:yest);});return n-entries.length;}
-function save(){try{localStorage.setItem(MY,JSON.stringify(entries));localStorage.setItem(CAP,JSON.stringify(cap));}catch(e){$('msg').textContent='Браузер не сохранил данные';}}
+function save(){reset();try{localStorage.setItem(MY,JSON.stringify(entries));localStorage.setItem(CAP,JSON.stringify(cap));}catch(e){$('msg').textContent='Браузер не сохранил данные';}}
 function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
-function ends(x){return String(x.route||'').split(/\s+-\s+|→|->/).map(function(p){return p.trim();});}
+function ends(x){var r=String(x.route||'');return endsMemo[r]||(endsMemo[r]=r.split(/\s+-\s+|→|->/).map(function(p){return p.trim();}));}
 function num(x){return String(x.number||'').toUpperCase();}
 function key(x){return [x.date,num(x),String(x.route||'').trim().toLocaleUpperCase('ru')].join('|');}
 function mins(t){var p=String(t||'').split(':');return p.length>1?p[0]*60+ +p[1]:null;}
@@ -137,16 +141,16 @@ function line(x){var p=String(x.line||'').split(/→|->/).map(function(s){return
 function farName(x,dir){var p=line(x);if(!p)return null;var s=p[dir?0:1];return other.test(s)||CITIES[PAIRS[pair].a].re.test(s)?null:dir?s+' - '+ends(x)[1]:ends(x)[0]+' - '+s;}
 function fullName(x,dir){var p=line(x);if(!p)return null;var ar=CITIES[PAIRS[pair].a].re;if(ar.test(p[dir?1:0]))return null;return p[0]+' - '+p[1];}
 function same(a,b){a=a.toLowerCase();b=b.toLowerCase();return a.indexOf(b)===0||b.indexOf(a)===0;}
-function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;entries.forEach(function(y){var e=ends(y);if(e.length<2||num(y)!==num(x))return;
+function full(x,dir){if(!fullName(x,dir))return null;var p=line(x),best=null;byNum(num(x)).forEach(function(y){var e=ends(y);if(e.length<2)return;
  var alias=isSubst(x,y,dir);if(!(same(e[0],p[0])||alias&&substEnd(x).i===0)||!(same(e[1],p[1])||alias&&substEnd(x).i===1))return;
  var date=mins(y.dep)!==null&&mins(x.dep)!==null&&mins(y.dep)>mins(x.dep)?shift(x.date,-1):x.date;
  if(y.date===date&&(!best||alias>isSubst(x,best,dir)||alias===isSubst(x,best,dir)&&y.dep))best=y;});if(best)return best;
- var days=twins(x).map(function(y){return y.date;});return entries.find(function(y){var e=ends(y);return !y.dep&&e.length>1&&num(y)===num(x)&&days.indexOf(y.date)>=0&&same(e[0],p[0])&&same(e[1],p[1]);})||null;}
+ var days=twins(x).map(function(y){return y.date;});return byNum(num(x)).find(function(y){var e=ends(y);return !y.dep&&e.length>1&&num(y)===num(x)&&days.indexOf(y.date)>=0&&same(e[0],p[0])&&same(e[1],p[1]);})||null;}
 var SUBST=[[/^рах/i,/^(ворохт)/i],[/^солотв/i,/^(хуст)/i],[/^чернівц/i,/^(ворохт)/i]];
 function substEnd(x){var p=line(x),r=null;if(p)[0,1].forEach(function(i){var f=SUBST.find(function(s){return s[0].test(p[i]);});if(f&&!r)r={re:f[1],i:i};});return r;}
 function substFor(x){var r=substEnd(x);return r?r.re:null;}
 function isSubst(x,y,dir){var s=substFor(x,dir);return !!(s&&y&&s.test(ends(y)[substEnd(x).i]));}
-function far(x,dir){var best=null,sub=substFor(x,dir);var ar=CITIES[PAIRS[pair].a].re;if(line(x)&&!farName(x,dir))return null;entries.forEach(function(y){var e=ends(y);if(num(y)!==num(x)||e.length<2)return;
+function far(x,dir){var best=null,sub=substFor(x,dir);var ar=CITIES[PAIRS[pair].a].re;if(line(x)&&!farName(x,dir))return null;byNum(num(x)).forEach(function(y){var e=ends(y);if(e.length<2)return;
  if(!(dir?ar.test(e[1])&&!other.test(e[0]):ar.test(e[0])&&!other.test(e[1])))return;
  if(sub&&!isSubst(x,y,dir)&&!same(e[dir?0:1],line(x)[dir?0:1]))return;
  var a=dur(x),b=dur(y),date=x.date;
@@ -160,17 +164,18 @@ function build(){
   if(_buildCache&&_buildCache.sig===sig)return;
   var ar=CITIES[PAIRS[pair].a].re;
   [0,1].forEach(function(d){var seen={};lists[d]=entries.filter(function(x){var e=ends(x);if(e.length<2||!(d?other:ar).test(e[0])||!(d?ar:other).test(e[1])||seen[key(x)])return false;return seen[key(x)]=true;}).sort(function(a,b){return dateOrder(a.date)-dateOrder(b.date)||mins(a.dep)-mins(b.dep);});
-  lists[d].forEach(function(x){x._far=null;Object.defineProperty(x,'_full',{value:full(x,d),enumerable:false,writable:true,configurable:true});Object.defineProperty(x,'_far',{value:far(x,d),enumerable:false,writable:true,configurable:true});});});
+  if(d===way)lists[d].forEach(function(x){x._far=null;Object.defineProperty(x,'_full',{value:full(x,d),enumerable:false,writable:true,configurable:true});Object.defineProperty(x,'_far',{value:far(x,d),enumerable:false,writable:true,configurable:true});});});
   _buildCache={sig:sig};
 }
 function stamp(x){var n=dateOrder(x.date);return Date.UTC(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100)/6e4+mins(x.dep);}
 function follows(a,b){var g=stamp(b)-stamp(a)-dur(a);return g>=0&&g<=180;}
-function twins(x){if(dur(x)===null)return [];return entries.filter(function(y){return y!==x&&num(y)===num(x)&&dur(y)!==null&&String(y.line||'')===String(x.line||'')&&(follows(x,y)||follows(y,x));});}
+function twins(x){var t=memo.twins.get(x);if(!t)memo.twins.set(x,t=findTwins(x));return t;}
+function findTwins(x){if(dur(x)===null)return [];return byNum(num(x)).filter(function(y){return y!==x&&num(y)===num(x)&&dur(y)!==null&&String(y.line||'')===String(x.line||'')&&(follows(x,y)||follows(y,x));});}
 function note(x){var c=cap[key(x)];if(c&&c.note!==undefined)return c.note;var y=twins(x).find(function(y){return (cap[key(y)]||{}).note;});return y?cap[key(y)].note:'';}
 function own(x,t){var o=ownOne(x,t);twins(x).forEach(function(y){o=o||ownOne(y,t);});return o;}
 function ownOne(x,t){var c=cap[key(x)]||{},f=x._far&&cap[key(x._far)]||{};return c[t]&&c[t].length?c[t]:f[t]&&f[t].length?f[t]:null;}
 function scheme(x,d,t){var o=own(x,t);if(o)return {l:o,auto:false};var dates={},p=null,from=null;lists[d].forEach(function(y){if(num(y)===num(x))dates[y.date]=own(y,t);});
- Object.keys(cap).forEach(function(k){var a=k.split('|'),e=ends({route:a[2]});if(a[1]===num(x)&&e.length>1&&cap[k][t]&&cap[k][t].length&&!dates[a[0]])dates[a[0]]=cap[k][t];});
+ capKeys(num(x)).forEach(function(k){var a=k.split('|'),e=ends({route:a[2]});if(e.length>1&&cap[k][t]&&cap[k][t].length&&!dates[a[0]])dates[a[0]]=cap[k][t];});
  Object.keys(dates).forEach(function(v){if(dates[v]&&dateOrder(v)<=dateOrder(x.date)&&(!from||dateOrder(v)>dateOrder(from)))from=v;});p=from&&dates[from];return p?{l:p,auto:true,from:from}:{l:[],auto:false};}
 function seatCells(x,d,i,which){return keys.map(function(k,n){return '<div><input class="n" inputmode="numeric" placeholder="–" data-seat="'+k+'" data-d="'+d+'" data-i="'+i+'" data-w="'+which+'" value="'+esc(+x[k]?x[k]:'')+'" aria-label="'+names[n]+'"></div>';}).join('');}
 function free(x){return keys.reduce(function(n,k){return n+(+x[k]||0);},0);}
@@ -186,7 +191,7 @@ function allTrains(){var g={};entries.forEach(function(x){(g[num(x)]||(g[num(x)]
  if(!nums.length)return '<p>Поездов нет. Вставьте список.</p>';
  return '<h2>Все поезда: '+nums.length+'</h2><div class="sum"><table><thead><tr><th>Поезд</th><th>Дата</th><th>Отпр.<br>Приб.</th><th>Участок</th><th>Свободные места</th></tr></thead>'+nums.map(function(n){var rows=g[n].slice().sort(function(a,b){return dateOrder(a.date)-dateOrder(b.date)||(mins(a.dep)||0)-(mins(b.dep)||0);});
   return '<tbody>'+rows.map(function(x,i){return '<tr>'+(i?'':'<th rowspan="'+rows.length+'">'+esc(n)+'</th>')+'<td>'+esc(x.date)+'</td><td class="time-cell">'+esc(x.dep||'–')+'<small>'+esc(x.arr)+'</small></td><td class="route-cell">'+esc(ends(x).join(' - '))+'</td><td class="pl-cell"><div class="pl">'+places(x)+'</div></td></tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';}
-function render(){var every=view==='all';$('dirs').hidden=every;$('day').parentElement.hidden=every;
+function render(){reset();var every=view==='all';$('dirs').hidden=every;$('day').parentElement.hidden=every;
  if(every){$('shotBar').hidden=true;$('out').innerHTML=allTrains();return;}
  build();var dates=[];lists[way].forEach(function(x){if(dates.indexOf(x.date)<0)dates.push(x.date);});dates.sort(function(a,b){return dateOrder(a)-dateOrder(b);});
  if(dates.indexOf(day)<0)day='';var sel=day;
