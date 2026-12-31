@@ -75,7 +75,7 @@ body:has(.sum){max-width:none}
 <textarea id="text" placeholder="Вставьте скопированный список поездов" aria-label="Текст с booking.uz.gov.ua"></textarea><div class="bar"><button class="primary" id="parse">Распознать</button></div>
 </details>
 <nav class="bar dirs" id="dirs"></nav>
-<nav class="bar"><button data-view="cards" class="primary" aria-pressed="true">Карточки</button><button data-view="table" aria-pressed="false">Таблица</button></nav>
+<nav class="bar"><button data-view="cards" class="primary" aria-pressed="true">Карточки</button><button data-view="table" aria-pressed="false">Таблица</button><button data-view="all" aria-pressed="false">Все поезда</button></nav>
 <div class="bar"><nav class="days" id="day" aria-label="Дата"></nav><span id="msg" role="status"></span></div>
 <div class="bar" id="shotBar" hidden><button id="shot" class="primary">Сохранить снимок таблицы</button><label class="chk"><input type="checkbox" id="shotWag" checked> Вагоны на снимке</label></div>
 <div id="out"></div>
@@ -181,7 +181,14 @@ function result(x,d){var total=0,auto=false,by={};keys.forEach(function(t){var s
  function extra(r,name){return r?meter(r,isSubst(x,r,d)?name:ends(r).join(' - ')):name?'<div class="m">'+esc(name)+'<em>—</em><div class="track"></div><small>нет данных о местах: вставьте поиск по этому маршруту</small></div>':'';}}
 function capCell(x,d,i,t,n){var s=scheme(x,d,t),lines=s.l.length?s.l:[{w:'',p:''}];
  return '<div class="cell'+(s.auto?' auto':'')+'"'+(s.auto?' title="Из '+esc(s.from)+', не подтверждено"':'')+' data-d="'+d+'" data-i="'+i+'" data-t="'+t+'">'+lines.map(function(l){return '<div class="line"><input class="cap" inputmode="numeric" value="'+esc(l.w)+'" aria-label="'+names[n]+': вагонов">×<input class="cap" inputmode="numeric" value="'+esc(l.p)+'" aria-label="'+names[n]+': мест в вагоне"></div>';}).join('')+'<button class="mini" data-plus title="Вагоны другой вместимости">+</button>'+(s.auto?' <button class="mini" data-ok title="Подтвердить">✓</button>':'')+'</div>';}
-function render(){build();var dates=[];lists[way].forEach(function(x){if(dates.indexOf(x.date)<0)dates.push(x.date);});dates.sort(function(a,b){return dateOrder(a)-dateOrder(b);});
+function allTrains(){var g={};entries.forEach(function(x){(g[num(x)]||(g[num(x)]=[])).push(x);});
+ var nums=Object.keys(g).sort(function(a,b){return parseInt(a,10)-parseInt(b,10)||a.localeCompare(b,'uk');});
+ if(!nums.length)return '<p>Поездов нет. Вставьте список.</p>';
+ return '<h2>Все поезда: '+nums.length+'</h2><div class="sum"><table><thead><tr><th>Поезд</th><th>Дата</th><th>Отпр.<br>Приб.</th><th>Участок</th><th>Свободные места</th></tr></thead>'+nums.map(function(n){var rows=g[n].slice().sort(function(a,b){return dateOrder(a.date)-dateOrder(b.date)||(mins(a.dep)||0)-(mins(b.dep)||0);});
+  return '<tbody>'+rows.map(function(x,i){return '<tr>'+(i?'':'<th rowspan="'+rows.length+'">'+esc(n)+'</th>')+'<td>'+esc(x.date)+'</td><td class="time-cell">'+esc(x.dep||'–')+'<small>'+esc(x.arr)+'</small></td><td class="route-cell">'+esc(ends(x).join(' - '))+'</td><td class="pl-cell"><div class="pl">'+places(x)+'</div></td></tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';}
+function render(){var every=view==='all';$('dirs').hidden=every;$('day').parentElement.hidden=every;
+ if(every){$('shotBar').hidden=true;$('out').innerHTML=allTrains();return;}
+ build();var dates=[];lists[way].forEach(function(x){if(dates.indexOf(x.date)<0)dates.push(x.date);});dates.sort(function(a,b){return dateOrder(a)-dateOrder(b);});
  if(dates.indexOf(day)<0)day='';var sel=day;
  $('day').innerHTML=[''].concat(dates).map(function(v){return '<button data-day="'+esc(v)+'"'+(v===sel?' class="primary"':'')+' aria-pressed="'+(v===sel)+'">'+esc(v||'Все даты')+'</button>';}).join('');
  $('shotBar').hidden=view!=='table';
