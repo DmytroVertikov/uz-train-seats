@@ -69,6 +69,7 @@ body:has(.sum){max-width:none}
 .shot tbody td.route-cell,.sum tbody td.route-cell{font-size:18px;font-weight:700;color:var(--ink);white-space:normal;line-height:1.2;min-width:160px}
 .shot tbody td.time-cell,.sum tbody td.time-cell{font-size:18px;font-weight:700;color:var(--ink);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .shot tbody td.time-cell small{display:block;color:var(--mut);font-weight:500;font-size:13px}
+.bydate tbody:nth-of-type(even){background:var(--soft)}
 </style></head><body>
 <h1>Есть места?</h1>
 <details><summary>Вставить список с booking.uz.gov.ua</summary>
@@ -195,7 +196,7 @@ function allTrains(){var best={};entries.forEach(function(x){var r=wholeRank(x),
  var rows=Object.keys(best).map(function(k){return best[k];}).sort(function(a,b){return dateOrder(a.x.date)-dateOrder(b.x.date)||parseInt(a.x.number,10)-parseInt(b.x.number,10)||num(a.x).localeCompare(num(b.x),'uk');});
  if(!rows.length)return '<p>Поездов с данными по всему маршруту нет.</p>';
  var dates=[];rows.forEach(function(w){if(dates.indexOf(w.x.date)<0)dates.push(w.x.date);});
- return '<h2>Все поезда: весь маршрут</h2><div class="sum"><table><thead><tr><th>Дата</th><th>Поезд</th><th>Отпр.<br>Приб.</th><th>Маршрут</th><th>Свободные места</th></tr></thead>'+dates.map(function(d){var g=rows.filter(function(w){return w.x.date===d;});
+ return '<h2>Все поезда: весь маршрут</h2><div class="sum bydate"><table><thead><tr><th>Дата</th><th>Поезд</th><th>Отпр.<br>Приб.</th><th>Маршрут</th><th>Свободные места</th></tr></thead>'+dates.map(function(d){var g=rows.filter(function(w){return w.x.date===d;});
   return '<tbody>'+g.map(function(w,i){var x=w.x;return '<tr>'+(i?'':'<th rowspan="'+g.length+'">'+esc(d)+'</th>')+'<td><b>'+esc(x.number)+'</b></td><td class="time-cell">'+esc(x.dep||'–')+'<small>'+esc(x.arr)+'</small></td><td class="route-cell">'+esc(ends(x).join(' - '))+(w.r===3?'<small>по выборке вместо '+esc(line(x.line?x:byNum(num(x)).find(function(y){return y.line;}))[substEnd(x.line?x:byNum(num(x)).find(function(y){return y.line;})).i])+'</small>':'')+'</td><td class="pl-cell"><div class="pl">'+places(x)+'</div></td></tr>';}).join('')+'</tbody>';}).join('')+'</table></div>';}
 function render(){reset();var every=view==='all';$('dirs').hidden=every;$('day').parentElement.hidden=every;
  if(every){$('shotBar').hidden=true;$('out').innerHTML=allTrains();return;}
